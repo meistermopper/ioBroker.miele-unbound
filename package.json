@@ -55,7 +55,7 @@
 		"@commitlint/config-conventional": "^21.2.0",
 		"@iobroker/adapter-dev": "^1.5.0",
 		"@iobroker/dev-server": "^0.8.0",
-		"@iobroker/testing": "^6.3.1",
+		"@iobroker/testing": "^6.3.4",
 		"@tsconfig/node22": "^22.0.5",
 		"@types/multicast-dns": "^7.2.3",
 		"@types/node": "^22.13.0",

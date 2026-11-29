@@ -300,6 +300,18 @@ export class DeviceProfiles {
 				def: false,
 			},
 			{
+				id: 'state.fullRemoteControl',
+				name: {
+					en: 'Remote Control Enabled',
+					de: 'Fernsteuerung freigegeben',
+				},
+				role: 'indicator',
+				type: 'boolean',
+				read: true,
+				write: false,
+				def: false,
+			},
+			{
 				id: 'state.mobileStart',
 				name: {
 					en: 'Remote Control / MobileStart Active',
@@ -433,6 +445,21 @@ export class DeviceProfiles {
 				read: true,
 				write: false,
 				def: 0,
+			});
+		}
+
+		if ([1, 2, 3, 4, 5, 6, 24].includes(deviceType)) {
+			states.push({
+				id: 'state.smartGrid',
+				name: {
+					en: 'SmartGrid Active',
+					de: 'SmartGrid aktiv',
+				},
+				role: 'indicator',
+				type: 'boolean',
+				read: true,
+				write: false,
+				def: false,
 			});
 		}
 

@@ -131,7 +131,12 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- state.fullRemoteControl und state.smartGrid aus RemoteEnable hinzugefügt
+- MobileStart-Auswertung korrigiert: Index 2 ist MobileStart, 1 ist SmartGrid
+- Geräte nach dem Einschalten (Status 2) 5 Minuten im aktiven Abfragetakt halten
+- Programm 50 auf Deutsch auf "Dunkles" und Polnisch "Expres" präzisiert
 - node-forge-Override auf ^1.4.3 aktualisiert (Dependabot-Sicherheitswarnungen)
+- @iobroker/testing auf ^6.3.4 aktualisiert
 
 ### 1.7.4 (2026-11-21)
 - DOP2-Antworten mit AES-CBC via X-Signature in readDop2 entschlüsselt

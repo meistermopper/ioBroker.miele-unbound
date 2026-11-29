@@ -18,7 +18,7 @@ import {
 } from './lib/cloud.js';
 import { MieleCrypto } from './lib/crypto.js';
 import {
-	parseMobileStart,
+	parseRemoteEnable,
 	sanitizeRemainingTime,
 	tempToCelsius,
 	timeToHHMM,
@@ -47,6 +47,7 @@ import { MielePushListener } from './lib/push.js';
 import {
 	getDeviceIntervalMs,
 	getNextWakeDelayMs,
+	isDeviceActive,
 	isDeviceDue,
 	type SchedulableDevice,
 } from './lib/scheduler.js';
@@ -86,6 +87,7 @@ interface ManagedDevice extends SchedulableDevice {
 	contextCounters?: LifetimeCounterSnapshot;
 	contextStartCounters?: LifetimeCounterSnapshot;
 	cycleRunning?: boolean;
+	onSinceTs?: number | null;
 }
 
 const CONTROL_OPCODES: Record<string, number> = {
@@ -1023,8 +1025,12 @@ export class MieleUnbound extends utils.Adapter {
 
 		// Operating Status
 		const status = state.Status ?? 1;
-		dev.active =
-			status === 3 || status === 4 || status === 5 || status === 6;
+		if (status === 2) {
+			dev.onSinceTs = dev.onSinceTs ?? Date.now();
+		} else {
+			dev.onSinceTs = null;
+		}
+		dev.active = isDeviceActive(status, dev.onSinceTs);
 
 		set('state.status', status);
 		set(
@@ -1093,12 +1099,18 @@ export class MieleUnbound extends utils.Adapter {
 		set('state.signalInfo', !!state.SignalInfo);
 		set('state.signalFailure', !!state.SignalFailure);
 
-		// MobileStart
-		const mobileStart = parseMobileStart(state.RemoteEnable);
+		// RemoteEnable
+		const remote = parseRemoteEnable(state.RemoteEnable, devType);
 		this.log.debug(
-			`[${sId}] RemoteEnable ${JSON.stringify(state.RemoteEnable)} -> mobileStart: ${mobileStart}`,
+			`[${sId}] RemoteEnable ${JSON.stringify(state.RemoteEnable)} -> fullRemoteControl: ${remote.fullRemoteControl}, smartGrid: ${remote.smartGrid}, mobileStart: ${remote.mobileStart}`,
 		);
-		set('state.mobileStart', mobileStart);
+		if (remote.fullRemoteControl !== undefined) {
+			set('state.fullRemoteControl', remote.fullRemoteControl);
+		}
+		if (remote.smartGrid !== undefined) {
+			set('state.smartGrid', remote.smartGrid);
+		}
+		set('state.mobileStart', remote.mobileStart ?? false);
 
 		// Sensors: Temperatures
 		const tempZones = DeviceProfiles.getTemperatureZones(devType);

@@ -73,6 +73,7 @@ const {
 	getProgramTypeText,
 	getStatusText,
 	parseMobileStart,
+	parseRemoteEnable,
 	sanitizeRemainingTime,
 	tempToCelsius,
 	timeToHHMM,
@@ -85,8 +86,10 @@ const {
 } = require('../build/lib/profiles.js');
 const {
 	MIN_POLL_DELAY_MS,
+	EIN_BETRIEBSTAKT_MS,
 	getDeviceIntervalMs,
 	getNextWakeDelayMs,
+	isDeviceActive,
 	isDeviceDue,
 } = require('../build/lib/scheduler.js');
 const {
@@ -281,6 +284,8 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 
 		it('should lookup programs and phases per device type', () => {
 			expect(getProgramText(1, 1, 'de')).to.equal('Baumwolle');
+			expect(getProgramText(1, 50, 'de')).to.equal('Dunkles');
+			expect(getProgramText(1, 10048, 'de')).to.equal('Dunkles/Jeans');
 			expect(getProgramText(1, 91, 'de')).to.equal('Maschine reinigen');
 			expect(getProgramText(1, 146, 'en')).to.equal('QuickPowerWash');
 			expect(getProgramText(7, 200, 'de')).to.equal('ECO');
@@ -339,7 +344,8 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			// Dishwasher with MobileStart enabled: [fullRemoteControl, smartGrid, mobileStart]
 			expect(parseMobileStart([15, 0, 1])).to.be.true;
 			expect(parseMobileStart([15, 1, 1])).to.be.true;
-			expect(parseMobileStart([15, 1, 0])).to.be.true;
+			// Upstream v0.6.1: index 1 is smartGrid, index 2 is mobileStart
+			expect(parseMobileStart([15, 1, 0])).to.be.false;
 
 			// Inactive / standby states
 			expect(parseMobileStart([15, 0, 0])).to.be.false;
@@ -365,6 +371,52 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			expect(parseMobileStart(true)).to.be.true;
 			expect(parseMobileStart(false)).to.be.false;
 		});
+
+		it('should parse RemoteEnable correctly into fullRemoteControl, smartGrid, mobileStart', () => {
+			// Washing machine (type 1): [fullRemoteControl, smartGrid, mobileStart]
+			expect(parseRemoteEnable([15, 0, 0], 1)).to.deep.equal({
+				fullRemoteControl: true,
+				smartGrid: false,
+				mobileStart: false,
+			});
+			expect(parseRemoteEnable([7, 0, 0], 1)).to.deep.equal({
+				fullRemoteControl: true,
+				smartGrid: false,
+				mobileStart: false,
+			});
+			expect(parseRemoteEnable([15, 0, 1], 1)).to.deep.equal({
+				fullRemoteControl: true,
+				smartGrid: false,
+				mobileStart: true,
+			});
+			expect(parseRemoteEnable([7, 1, 0], 1)).to.deep.equal({
+				fullRemoteControl: true,
+				smartGrid: true,
+				mobileStart: false,
+			});
+			expect(parseRemoteEnable([15, 1, 0], 1)).to.deep.equal({
+				fullRemoteControl: true,
+				smartGrid: true,
+				mobileStart: false,
+			});
+
+			// Remote control off: bit 3 (8) ignored
+			expect(parseRemoteEnable([0, 0, 0], 7).fullRemoteControl).to.be
+				.false;
+			expect(parseRemoteEnable([8, 0, 0], 7).fullRemoteControl).to.be
+				.false;
+
+			// SmartGrid only for washers, dryers, washer-dryers (not dishwasher 7 or oven 12)
+			expect(parseRemoteEnable([15, 1, 0], 7).smartGrid).to.be.undefined;
+			expect(parseRemoteEnable([15, 1, 0], 12).smartGrid).to.be.undefined;
+			expect(parseRemoteEnable([15, 1, 0], 2).smartGrid).to.be.true;
+
+			// Incomplete or null
+			expect(parseRemoteEnable(null, 1)).to.deep.equal({});
+			expect(parseRemoteEnable([15], 1)).to.deep.equal({
+				fullRemoteControl: true,
+			});
+		});
 	});
 
 	describe('DeviceProfiles', () => {
@@ -376,6 +428,11 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 				.to.be.true;
 			expect(profile.states.some((s) => s.id === 'eco.energy')).to.be
 				.true;
+			expect(
+				profile.states.some((s) => s.id === 'state.fullRemoteControl'),
+			).to.be.true;
+			expect(profile.states.some((s) => s.id === 'state.smartGrid')).to.be
+				.true;
 		});
 
 		it('should provide dryer profile with drying step and no spin speed', () => {
@@ -384,10 +441,14 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			expect(profile.hasSpinningSpeed).to.be.false;
 			expect(profile.states.some((s) => s.id === 'sensors.dryingStep')).to
 				.be.true;
+			expect(profile.states.some((s) => s.id === 'state.smartGrid')).to.be
+				.true;
 		});
 
 		it('should provide oven profile with multiple temperature zones', () => {
 			const profile = DeviceProfiles.getProfile(12, 'de');
+			expect(profile.states.some((s) => s.id === 'state.smartGrid')).to.be
+				.false;
 			expect(profile.hasTargetTemperature).to.be.true;
 			expect(profile.temperatureZones).to.equal(3);
 			expect(
@@ -530,6 +591,32 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 
 		it('should fallback to idle interval when no devices are registered', () => {
 			expect(getNextWakeDelayMs([], Date.now(), 20000)).to.equal(20000);
+		});
+
+		it('should evaluate isDeviceActive including 5-minute active window for Status 2', () => {
+			const now = 1000000;
+			// Active statuses 3, 4, 5, 6, 7, 9, 13, 14, 15
+			expect(isDeviceActive(3, null, now)).to.be.true;
+			expect(isDeviceActive(5, null, now)).to.be.true;
+			expect(isDeviceActive(6, null, now)).to.be.true;
+
+			// Inactive status 1 (Off)
+			expect(isDeviceActive(1, null, now)).to.be.false;
+
+			// Status 2 ("On") freshly switched on (< 5 minutes)
+			expect(isDeviceActive(2, now - 1000, now)).to.be.true;
+			expect(isDeviceActive(2, now - (EIN_BETRIEBSTAKT_MS - 1), now)).to
+				.be.true;
+
+			// Status 2 ("On") expired (>= 5 minutes)
+			expect(isDeviceActive(2, now - EIN_BETRIEBSTAKT_MS, now)).to.be
+				.false;
+			expect(isDeviceActive(2, now - (EIN_BETRIEBSTAKT_MS + 1000), now))
+				.to.be.false;
+
+			// Status 2 ("On") without timestamp
+			expect(isDeviceActive(2, null, now)).to.be.false;
+			expect(isDeviceActive(2, undefined, now)).to.be.false;
 		});
 	});
 	describe('MieleTimeServer', () => {
@@ -2196,9 +2283,9 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			);
 			// 8 = Woollens / Wełna
 			expect(datenpunktText('program', 'pl', 1, 8)).to.equal('Wełna');
-			// 122 = Express 20
+			// 122 = Express 20 (newer machines use Expres 20)
 			expect(datenpunktText('program', 'pl', 1, 122)).to.equal(
-				'Express 20',
+				'Expres 20',
 			);
 			// 146 = QuickPowerWash
 			expect(datenpunktText('program', 'pl', 1, 146)).to.equal(
@@ -2208,8 +2295,8 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			// Tumble Dryer (type 2)
 			// 2 = Cottons / Bawełna
 			expect(datenpunktText('program', 'pl', 2, 2)).to.equal('Bawełna');
-			// 8 = Express
-			expect(datenpunktText('program', 'pl', 2, 8)).to.equal('Express');
+			// 8 = Express (newer machines use Expres)
+			expect(datenpunktText('program', 'pl', 2, 8)).to.equal('Expres');
 		});
 
 		it('should build device profiles with dynamic state maps for non-de/en languages', () => {

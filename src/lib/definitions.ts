@@ -102,7 +102,7 @@ export const PROGRAMS: Record<
 		31: { en: 'Automatic Plus', de: 'Automatic Plus' },
 		37: { en: 'Outerwear', de: 'Outdoor' },
 		39: { en: 'Pillows', de: 'Kopfkissen' },
-		50: { en: 'Dark Garments', de: 'Dunkles/Jeans' },
+		50: { en: 'Dark Garments', de: 'Dunkles' },
 		52: { en: 'Separate Rinse / Starch', de: 'Separates Spülen/Stärken' },
 		53: { en: 'First Wash', de: 'Erstwäsche' },
 		69: { en: 'Cottons Hygiene', de: 'Baumwolle Hygiene' },
@@ -1022,43 +1022,105 @@ export function tempToCelsius(raw?: unknown): number | null {
 	return Math.round((num / 100) * 10) / 10;
 }
 
+export const SMARTGRID_TYPES = [1, 2, 3, 4, 5, 6, 24];
+
+export interface RemoteEnableState {
+	fullRemoteControl?: boolean;
+	smartGrid?: boolean;
+	mobileStart?: boolean;
+}
+
 /**
- * Parse MobileStart / RemoteControl state from appliance RemoteEnable payload.
+ * Parse RemoteEnable state (fullRemoteControl, smartGrid, mobileStart) from appliance payload.
  *
  * Miele appliances report RemoteEnable as:
  * - Array: [fullRemoteControl, smartGrid, mobileStart]
- *   - [0]: fullRemoteControl bitmask (e.g. 15 = on & remote allowed, 7 = off)
- *   - [1]: smartGrid (e.g. 1 if smart energy active)
- *   - [2]: mobileStart (1 = MobileStart active on appliance)
- *   If length >= 3, index 2 is checked first (standard MobileStart), falling back to index 1.
- *   If length === 2, index 1 is checked.
- *   If length === 1, check if bit 0 is set or equals 15.
- * - Object: { mobileStart?: boolean, fullRemoteControl?: boolean }
+ *   - [0]: fullRemoteControl bitmask (0 = disabled in menu, 15 = fully enabled, 7 = enabled but not possible right now). Bit 3 (8) does not count.
+ *   - [1]: smartGrid (e.g. 1 if smart energy active, only for washers, dryers, washer-dryers).
+ *   - [2]: mobileStart (1 = MobileStart active on appliance).
+ * - Object: { fullRemoteControl?: boolean, smartGrid?: boolean, mobileStart?: boolean }
+ */
+export function parseRemoteEnable(
+	remoteEnable: unknown,
+	deviceType?: number | null,
+): RemoteEnableState {
+	if (!remoteEnable) {
+		return {};
+	}
+	if (Array.isArray(remoteEnable)) {
+		const res: RemoteEnableState = {};
+		if (typeof remoteEnable[0] === 'number') {
+			res.fullRemoteControl = (remoteEnable[0] & ~8) !== 0;
+		} else if (typeof remoteEnable[0] === 'boolean') {
+			res.fullRemoteControl = remoteEnable[0];
+		}
+		if (typeof remoteEnable[1] === 'number') {
+			if (deviceType == null || SMARTGRID_TYPES.includes(deviceType)) {
+				res.smartGrid = remoteEnable[1] !== 0;
+			}
+		} else if (typeof remoteEnable[1] === 'boolean') {
+			if (deviceType == null || SMARTGRID_TYPES.includes(deviceType)) {
+				res.smartGrid = remoteEnable[1];
+			}
+		}
+		if (typeof remoteEnable[2] === 'number') {
+			res.mobileStart = remoteEnable[2] !== 0;
+		} else if (typeof remoteEnable[2] === 'boolean') {
+			res.mobileStart = remoteEnable[2];
+		} else if (remoteEnable.length === 2) {
+			if (typeof remoteEnable[1] === 'number') {
+				res.mobileStart = remoteEnable[1] !== 0;
+			} else if (typeof remoteEnable[1] === 'boolean') {
+				res.mobileStart = remoteEnable[1];
+			}
+		}
+		return res;
+	}
+	if (typeof remoteEnable === 'object') {
+		const obj = remoteEnable as Record<string, unknown>;
+		const res: RemoteEnableState = {};
+		if (
+			obj.fullRemoteControl !== undefined ||
+			obj.FullRemoteControl !== undefined
+		) {
+			res.fullRemoteControl = Boolean(
+				obj.fullRemoteControl ?? obj.FullRemoteControl,
+			);
+		}
+		if (obj.smartGrid !== undefined || obj.SmartGrid !== undefined) {
+			if (deviceType == null || SMARTGRID_TYPES.includes(deviceType)) {
+				res.smartGrid = Boolean(obj.smartGrid ?? obj.SmartGrid);
+			}
+		}
+		if (obj.mobileStart !== undefined || obj.MobileStart !== undefined) {
+			res.mobileStart = Boolean(obj.mobileStart ?? obj.MobileStart);
+		}
+		return res;
+	}
+	if (typeof remoteEnable === 'boolean') {
+		return { mobileStart: remoteEnable, fullRemoteControl: remoteEnable };
+	}
+	if (typeof remoteEnable === 'number') {
+		return {
+			fullRemoteControl: (remoteEnable & ~8) !== 0,
+		};
+	}
+	return {};
+}
+
+/**
+ * Parse MobileStart / RemoteControl state from appliance RemoteEnable payload.
  */
 export function parseMobileStart(remoteEnable: unknown): boolean {
 	if (!remoteEnable) {
 		return false;
 	}
-	if (Array.isArray(remoteEnable)) {
-		if (remoteEnable.length >= 3) {
-			return Boolean(remoteEnable[2] || remoteEnable[1]);
-		}
-		if (remoteEnable.length >= 2) {
-			return Boolean(remoteEnable[1]);
-		}
-		if (remoteEnable.length === 1) {
-			return remoteEnable[0] === 15 || Boolean(remoteEnable[0]);
-		}
-		return false;
+	const state = parseRemoteEnable(remoteEnable);
+	if (state.mobileStart !== undefined) {
+		return state.mobileStart;
 	}
-	if (typeof remoteEnable === 'object') {
-		const obj = remoteEnable as Record<string, unknown>;
-		return Boolean(
-			obj.mobileStart ??
-				obj.fullRemoteControl ??
-				obj.MobileStart ??
-				obj.FullRemoteControl,
-		);
+	if (state.fullRemoteControl !== undefined) {
+		return state.fullRemoteControl;
 	}
 	if (typeof remoteEnable === 'boolean') {
 		return remoteEnable;

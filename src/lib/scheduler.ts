@@ -12,6 +12,41 @@
 
 export const MIN_POLL_DELAY_MS = 1000;
 
+/** Status codes where an appliance is active and polled at active interval */
+export const ACTIVE_STATUSES = new Set([3, 4, 5, 6, 7, 9, 13, 14, 15]);
+
+/**
+ * How long a freshly switched-on appliance (Status 2 "On") stays in active polling (5 min).
+ *
+ * Right after power-on, /State reports Status 2 and ProgramID 0. The program selection
+ * (Status 3 "Programmed") follows shortly after. Keeping Status 2 in active polling for
+ * up to 5 minutes ensures the chosen program is captured before the appliance starts or turns off.
+ */
+export const EIN_BETRIEBSTAKT_MS = 5 * 60_000;
+
+/**
+ * Determines whether a device should be polled at the active interval.
+ *
+ * @param status Status from /State
+ * @param onSinceTs Timestamp (ms) when device entered Status 2
+ * @param now Current timestamp in ms (defaults to Date.now())
+ * @returns True if the device should be polled at the active interval
+ */
+export function isDeviceActive(
+	status: number,
+	onSinceTs?: number | null,
+	now: number = Date.now(),
+): boolean {
+	if (ACTIVE_STATUSES.has(status)) {
+		return true;
+	}
+	return (
+		status === 2 &&
+		onSinceTs != null &&
+		now - onSinceTs < EIN_BETRIEBSTAKT_MS
+	);
+}
+
 export interface SchedulableDevice {
 	active: boolean;
 	nextPoll?: number;
