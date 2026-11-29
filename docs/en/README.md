@@ -129,7 +129,7 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 1.8.0 (2026-11-29)
 - Support state.fullRemoteControl and state.smartGrid from RemoteEnable
 - Fix MobileStart evaluation to check index 2 (index 1 is smartGrid)
 - Keep appliances in active polling for 5 minutes after switching on (status 2)
@@ -155,9 +155,6 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 - Hide command and light buttons on Device Manager cards when appliance is offline
 - Add control.canLightOn and control.canLightOff indicators and reset control.can* on stop
 - Refine German (Heißluft plus, Automatik, drying steps) and French (Allumer, Éteindre) labels
-
-### 1.7.0 (2026-11-15)
-- Add remote program selection via control.programId (DOP2 leaf 2/1577) and Device Manager dropdown
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](../../CHANGELOG_OLD.md).
 

@@ -1,4 +1,7 @@
 # Older changes
+## 1.7.0 (2026-11-15)
+- Add remote program selection via control.programId (DOP2 leaf 2/1577) and Device Manager dropdown
+
 ## 1.6.2 (2026-11-15)
 - Correct MobileStart detection from RemoteEnable array to enable remote start
 

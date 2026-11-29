@@ -131,6 +131,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+
+### 1.8.0 (2026-11-29)
 - state.fullRemoteControl und state.smartGrid aus RemoteEnable hinzugefügt
 - MobileStart-Auswertung korrigiert: Index 2 ist MobileStart, 1 ist SmartGrid
 - Geräte nach dem Einschalten (Status 2) 5 Minuten im aktiven Abfragetakt halten
@@ -157,8 +159,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 - control.canLightOn und control.canLightOff ergänzt und control.can* beim Stopp leeren
 - Deutsche (Heißluft plus, Automatik, Trockenstufen) und französische Texte berichtigt
 
-### 1.7.0 (2026-11-15)
-- Programmwahl über control.programId (DOP2-Leaf 2/1577) und Auswahlmenü im Konfig-Manager ergänzt
+[Ältere Einträge](../../CHANGELOG_OLD.md)
 
 [Ältere Einträge](../../CHANGELOG_OLD.md)
 
