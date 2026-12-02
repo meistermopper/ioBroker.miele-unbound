@@ -130,6 +130,7 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ## Changelog
 ### **WORK IN PROGRESS**
+- Add dependency overrides for Dependabot security alerts
 
 ### 1.8.0 (2026-11-29)
 - Support state.fullRemoteControl and state.smartGrid from RemoteEnable

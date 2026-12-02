@@ -131,6 +131,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- Dependency-Overrides für Dependabot-Sicherheitswarnungen ergänzt
 
 ### 1.8.0 (2026-11-29)
 - state.fullRemoteControl und state.smartGrid aus RemoteEnable hinzugefügt
