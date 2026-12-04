@@ -66,6 +66,9 @@ const { expect } = require('chai');
 const { MieleBackup } = require('../build/lib/backup.js');
 const { MieleCrypto } = require('../build/lib/crypto.js');
 const {
+	deriveLocalControl,
+	formatCommandError,
+	formatStateDiagnostic,
 	getDeviceCategory,
 	getDryingStepText,
 	getProgramPhaseText,
@@ -74,6 +77,7 @@ const {
 	getStatusText,
 	parseMobileStart,
 	parseRemoteEnable,
+	sanitizeModelName,
 	sanitizeRemainingTime,
 	tempToCelsius,
 	timeToHHMM,
@@ -2363,6 +2367,54 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			expect(res.body.toString('utf8')).to.contain(
 				'DOP2_DECRYPTED_TEST_PAYLOAD',
 			);
+		});
+	});
+
+	describe('v0.7.0 Helpers (localControl, sanitizeModelName, diagnostics, 404, program 217)', () => {
+		it('should derive localControl from XKM WiFi module type', () => {
+			expect(deriveLocalControl('EK057S')).to.equal('yes');
+			expect(deriveLocalControl('ek057s 09.14')).to.equal('yes');
+			expect(deriveLocalControl('EK057')).to.equal('no');
+			expect(deriveLocalControl('EK057 08.37')).to.equal('no');
+			expect(deriveLocalControl('EK037')).to.equal('unknown');
+			expect(deriveLocalControl('')).to.equal('unknown');
+			expect(deriveLocalControl(null)).to.equal('unknown');
+			expect(deriveLocalControl(undefined)).to.equal('unknown');
+		});
+
+		it('should strip appended serial numbers from TechType via sanitizeModelName', () => {
+			expect(sanitizeModelName('TE100CWP 000123456789')).to.equal(
+				'TE100CWP',
+			);
+			expect(sanitizeModelName('WCR860 WPS')).to.equal('WCR860 WPS');
+			expect(sanitizeModelName('G 7771 SCVi')).to.equal('G 7771 SCVi');
+			expect(sanitizeModelName(null)).to.equal('');
+		});
+
+		it('should format compact /State diagnostic without ExtendedState', () => {
+			const diag = formatStateDiagnostic({
+				Status: 5,
+				ProgramID: 217,
+				ExtendedState: 'deadbeef',
+			});
+			expect(diag).to.equal('{"Status":5,"ProgramID":217}');
+			expect(formatStateDiagnostic(null)).to.equal('');
+		});
+
+		it('should explain HTTP 404 as read-only EK057 module instead of MobileStart', () => {
+			expect(formatCommandError(404, '000123456789')).to.contain(
+				'no local DOP2 control (read-only, EK057 class)',
+			);
+			expect(formatCommandError(403, '000123456789')).to.contain(
+				'is MobileStart enabled',
+			);
+		});
+
+		it('should resolve dishwasher program 217 as Normal', () => {
+			expect(getProgramText(7, 217, 'en')).to.equal('Normal');
+			expect(getProgramText(7, 217, 'de')).to.equal('Normal');
+			expect(datenpunktText('program', 'en', 7, 217)).to.equal('Normal');
+			expect(datenpunktText('program', 'de', 7, 217)).to.equal('Normal');
 		});
 	});
 });

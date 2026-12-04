@@ -283,13 +283,20 @@ export class MieleDeviceApi {
 		return { status: res.status, body };
 	}
 
-	public async sendAction(route: string, opcode: number): Promise<boolean> {
+	public async sendActionStatus(
+		route: string,
+		opcode: number,
+	): Promise<number> {
 		// DOP2 UserRequest structure on unit 2, attr 1583 (0x062f)
 		const payload = JSON.stringify({
 			DeviceAction: opcode,
 			ProcessAction: opcode,
 		});
-		const status = await this.put(`Devices/${route}/DOP2/2/1583`, payload);
+		return await this.put(`Devices/${route}/DOP2/2/1583`, payload);
+	}
+
+	public async sendAction(route: string, opcode: number): Promise<boolean> {
+		const status = await this.sendActionStatus(route, opcode);
 		return status >= 200 && status < 300;
 	}
 }

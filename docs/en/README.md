@@ -59,6 +59,8 @@ The final redirect address uses the `miele://` mobile app scheme. Desktop web br
 
 The household GroupID and GroupKey are stored in the instance configuration (with the GroupKey safely encrypted). This pairing process is only required once.
 
+**US Accounts:** Select country `us` during login; Miele does not operate a separate US REST host, so the adapter retrieves the GroupKey from the **EU** region automatically. Local LAN operation works identically afterwards.
+
 ### Alternative: Encrypted Backup & Manual Credentials
 
 In the **Credentials & Backup** tab, the adapter provides two flexible options for server migrations, fresh installs, or disaster recovery:
@@ -116,7 +118,7 @@ The adapter operates **strictly local-first**. The one-time Miele account login 
 
 Each appliance is represented by its serial number as the device object:
 
-- **`<serial>.info`**: Reachability, technical model name, material number, firmware version, IP.
+- **`<serial>.info`**: Reachability, technical model name, material number, firmware version, IP, and `localControl` (`yes`/`no`/`unknown` derived from WiFi module type).
 - **`<serial>.state`**: Operating status, program ID and name, phase, remaining time, door, errors.
 - **`<serial>.sensors`**: Temperature zones, spin speeds, drying steps, battery, ventilation.
 - **`<serial>.eco`**: Targeted EcoFeedback energy (kWh/Wh), water consumption, and heating metrics.
@@ -130,6 +132,10 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ## Changelog
 ### **WORK IN PROGRESS**
+- Add info.localControl derived from WiFi module type (EK057 vs. EK057S)
+- Clarify HTTP 404 control rejection as read-only EK057 module instead of MobileStart
+- Add dishwasher program 217 ("Normal") and sanitize serial numbers in TechType logs
+- Log compact raw /State on change in debug mode and document US account login
 - Add dependency overrides for Dependabot security alerts
 
 ### 1.8.0 (2026-11-29)

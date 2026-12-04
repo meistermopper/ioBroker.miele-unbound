@@ -382,6 +382,7 @@ export const TABLES: Record<string, Record<string, string>> = {
 		213: 'glasses',
 		214: 'maintenance',
 		215: 'rinse_salt',
+		217: 'normal',
 	},
 	OvenProgramId: {
 		'-1': 'no_program',

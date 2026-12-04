@@ -18,7 +18,11 @@ import {
 } from './lib/cloud.js';
 import { MieleCrypto } from './lib/crypto.js';
 import {
+	deriveLocalControl,
+	formatCommandError,
+	formatStateDiagnostic,
 	parseRemoteEnable,
+	sanitizeModelName,
 	sanitizeRemainingTime,
 	tempToCelsius,
 	timeToHHMM,
@@ -88,6 +92,7 @@ interface ManagedDevice extends SchedulableDevice {
 	contextStartCounters?: LifetimeCounterSnapshot;
 	cycleRunning?: boolean;
 	onSinceTs?: number | null;
+	lastRawStateDiag?: string;
 }
 
 const CONTROL_OPCODES: Record<string, number> = {
@@ -789,6 +794,13 @@ export class MieleUnbound extends utils.Adapter {
 				val: ident.XKMIdentLabel?.ReleaseVersion || '',
 			},
 			{
+				id: 'localControl',
+				name: 'Local Control (yes/no derived from WiFi module)',
+				role: 'text',
+				type: 'string',
+				val: deriveLocalControl(ident.XKMIdentLabel?.TechType),
+			},
+			{
 				id: 'ip',
 				name: 'IP Address',
 				role: 'info.ip',
@@ -984,8 +996,9 @@ export class MieleUnbound extends utils.Adapter {
 		}
 
 		dev.knownProfile = true;
+		const safeModel = sanitizeModelName(dev.model) || dev.name || 'unknown';
 		this.log.info(
-			`Identified Miele appliance at ${dev.ip}: ${dev.name} (Serial: ${serial}, Type: ${dev.deviceType})`,
+			`Identified Miele appliance at ${dev.ip}: ${safeModel} (Serial: ${serial}, Type: ${dev.deviceType})`,
 		);
 	}
 
@@ -1007,6 +1020,14 @@ export class MieleUnbound extends utils.Adapter {
 		}
 		dev.lastStateTs = snapshotTs;
 		const sId = dev.serial;
+		const rawDiag = formatStateDiagnostic(state);
+		if (rawDiag && dev.lastRawStateDiag !== rawDiag) {
+			dev.lastRawStateDiag = rawDiag;
+			const safeModel = sanitizeModelName(dev.model) || 'appliance';
+			this.log.debug(
+				`[${safeModel} ...${sId.slice(-4)}] /State ${rawDiag}`,
+			);
+		}
 		const cfg = this.cfg;
 		const lang = cfg.language || 'de';
 		const devType = dev.deviceType || 1;
@@ -1816,8 +1837,11 @@ export class MieleUnbound extends utils.Adapter {
 			this.log.info(
 				`Sending command ${command} (opcode 0x${opcode.toString(16)}) to ${dev.ip} (${serial})`,
 			);
-			const success = await dev.api.sendAction(dev.route || '0', opcode);
-			if (success) {
+			const status = await dev.api.sendActionStatus(
+				dev.route || '0',
+				opcode,
+			);
+			if (status >= 200 && status < 300) {
 				await this.setStateAsync(id, { val: false, ack: true });
 				// Trigger immediate poll for this appliance after command execution
 				dev.nextPoll = 0;
@@ -1826,7 +1850,7 @@ export class MieleUnbound extends utils.Adapter {
 				await this.completeCommand(
 					id,
 					command,
-					`rejected by appliance ${serial} (is MobileStart enabled on the device?)`,
+					formatCommandError(status, serial),
 					0x44,
 				);
 			}

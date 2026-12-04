@@ -59,6 +59,8 @@ Die letzte Zieladresse nutzt das `miele://`-Schema der offiziellen Miele-App. De
 
 GroupID und GroupKey werden anschließend in der Konfiguration gespeichert (der GroupKey sicher verschlüsselt). Dieser Vorgang ist nur ein einziges Mal notwendig.
 
+**US-Konten:** Beim Login das Land `us` wählen; Miele betreibt keinen eigenen US-REST-Host, daher holt der Adapter den GroupKey automatisch aus der Region **EU**. Danach läuft alles wie gewohnt lokal.
+
 ### Alternative: Verschlüsseltes Backup & Manuelle Zugangsdaten
 
 Im Reiter **Zugangsdaten & Sicherung** bietet der Adapter zwei flexible Wege für Server-Umzüge, Neuinstallationen oder Sicherheitskopien:
@@ -116,7 +118,7 @@ Der Adapter arbeitet **vollständig lokal** (*local-first*). Die einmalige Anmel
 
 Jedes Gerät wird durch seine Seriennummer als Device im Objektbaum abgebildet:
 
-- **`<seriennummer>.info`**: Erreichbarkeit, Modellname, Materialnummer, Firmware-Version, IP-Adresse.
+- **`<seriennummer>.info`**: Erreichbarkeit, Modellname, Materialnummer, Firmware-Version, IP-Adresse sowie `localControl` (`yes`/`no`/`unknown` aus dem WLAN-Modultyp).
 - **`<seriennummer>.state`**: Betriebsstatus, Programm-ID und Name, Phase, Restzeiten, Tür, Fehler.
 - **`<seriennummer>.sensors`**: Temperaturzonen, Schleuderdrehzahl, Trockenstufe, Akku, Lüfterstufe.
 - **`<seriennummer>.eco`**: Gezieltes EcoFeedback für Energie (kWh/Wh), Wasserverbrauch und Heizdauer.
@@ -131,6 +133,10 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- info.localControl aus WLAN-Modultyp (EK057 vs. EK057S) abgeleitet
+- HTTP 404 bei Befehlen als read-only EK057-Modul statt MobileStart gemeldet
+- Spülprogramm 217 ("Normal") ergänzt und Seriennummern aus TechType-Logs entfernt
+- Kompaktes /State-Debug-Log bei Änderung und US-Konto-Hinweis in README ergänzt
 - Dependency-Overrides für Dependabot-Sicherheitswarnungen ergänzt
 
 ### 1.8.0 (2026-11-29)

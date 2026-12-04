@@ -288,6 +288,7 @@ export const PROGRAMS: Record<
 		213: { en: 'Glasses', de: 'Gläser' },
 		214: { en: 'Maintenance Program', de: 'Gerätepflege' },
 		215: { en: 'Rinse Salt', de: 'Salz spülen' },
+		217: { en: 'Normal', de: 'Normal' },
 	},
 	// Oven, Steam Oven, Microwave Combination (12, 13, 15, 31, 39, 40, 41, 42, 43, 45, 67)
 	12: {
@@ -1129,4 +1130,74 @@ export function parseMobileStart(remoteEnable: unknown): boolean {
 		return remoteEnable > 0;
 	}
 	return false;
+}
+
+/**
+ * Derive local DOP2 control capability from the appliance WiFi module type (XKMIdentLabel.TechType).
+ *
+ * - EK057S class: accepts local DOP2 write commands ('yes')
+ * - EK057 class (without S): local read-only, returns HTTP 404 on DOP2 writes ('no')
+ * - Other or missing module types: 'unknown'
+ */
+export function deriveLocalControl(
+	xkmType?: string | null,
+): 'yes' | 'no' | 'unknown' {
+	const t = String(xkmType || '')
+		.trim()
+		.toUpperCase();
+	if (!t) {
+		return 'unknown';
+	}
+	if (/EK057S/.test(t)) {
+		return 'yes';
+	}
+	if (/EK057(?!S)/.test(t)) {
+		return 'no';
+	}
+	return 'unknown';
+}
+
+/**
+ * Return a short model label for log lines without any appended serial number.
+ *
+ * Some appliances (e.g. dryer TE100CWP) append the full fabrication number to
+ * DeviceIdentLabel.TechType separated by whitespace. Truncates at the first word
+ * containing 6 or more consecutive digits.
+ */
+export function sanitizeModelName(techType: unknown): string {
+	const words = String(techType == null ? '' : techType)
+		.trim()
+		.split(/\s+/);
+	const keep: string[] = [];
+	for (const w of words) {
+		if (/\d{6,}/.test(w)) {
+			break;
+		}
+		keep.push(w);
+	}
+	return keep.join(' ');
+}
+
+/**
+ * Format a compact diagnostic JSON string of a raw /State response without ExtendedState.
+ */
+export function formatStateDiagnostic(state: unknown): string {
+	if (!state || typeof state !== 'object') {
+		return '';
+	}
+	const copy = { ...(state as Record<string, unknown>) };
+	delete copy.ExtendedState;
+	return JSON.stringify(copy);
+}
+
+/**
+ * Format a human-readable error message for a rejected local control command HTTP status.
+ *
+ * HTTP 404 indicates a read-only module (EK057 class) rather than a disabled MobileStart setting.
+ */
+export function formatCommandError(status: number, deviceId: string): string {
+	if (status === 404) {
+		return `HTTP 404 from ${deviceId} - the module offers no local DOP2 control (read-only, EK057 class)`;
+	}
+	return `HTTP ${status} from ${deviceId} (is MobileStart enabled on the device?)`;
 }
