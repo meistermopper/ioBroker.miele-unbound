@@ -393,6 +393,32 @@ export const TEXTE = {
 		uk: 'Запуск о',
 		'zh-cn': '开始时间',
 	},
+	estimated: {
+		en: '≈ estimated by the adapter – the appliance does not count down',
+		de: '≈ vom Adapter geschätzt – das Gerät zählt nicht herunter',
+		ru: '≈ рассчитано адаптером – прибор не ведёт обратный отсчёт',
+		pt: '≈ estimado pelo adaptador – o aparelho não faz a contagem decrescente',
+		nl: '≈ geschat door de adapter – het apparaat telt niet af',
+		fr: '≈ estimé par l’adaptateur – l’appareil ne décompte pas',
+		it: '≈ stimato dall’adattatore – l’elettrodomestico non esegue il conto alla rovescia',
+		es: '≈ estimado por el adaptador – el aparato no hace la cuenta atrás',
+		pl: '≈ oszacowane przez adapter – urządzenie nie odlicza czasu',
+		uk: '≈ розраховано адаптером – прилад не веде зворотний відлік',
+		'zh-cn': '≈ 由适配器估算 – 设备不进行倒计时',
+	},
+	almostDone: {
+		en: '≈ almost finished',
+		de: '≈ gleich fertig',
+		ru: '≈ почти готово',
+		pt: '≈ quase concluído',
+		nl: '≈ bijna klaar',
+		fr: '≈ bientôt terminé',
+		it: '≈ quasi finito',
+		es: '≈ casi terminado',
+		pl: '≈ prawie gotowe',
+		uk: '≈ майже готово',
+		'zh-cn': '≈ 即将完成',
+	},
 };
 
 export type SupportedLanguage = keyof typeof TEXTE.serial;
@@ -961,6 +987,30 @@ export function karte({
 			z.hidden = `!(_states.c?.val !== true && _states.v?.val !== undefined && _states.v?.val !== null${nichts})`;
 		}
 		zeilen[`_${sub.replace(/\./g, '_')}`] = z;
+	}
+
+	if (hat('state.remainingEstimated') && hat('state.remainingMinutes')) {
+		const abh = {
+			e: voll('state.remainingEstimated'),
+			r: voll('state.remainingMinutes'),
+		};
+		const stil = { color: FARBE_HINWEIS, fontSize: 14 };
+		zeilen._remainingEstimated = {
+			type: 'staticText',
+			text: text('estimated'),
+			xs: 12,
+			style: stil,
+			dependsOnStates: abh,
+			hidden: '!(_states.e?.val === true && _states.r?.val > 0)',
+		};
+		zeilen._almostDone = {
+			type: 'staticText',
+			text: text('almostDone'),
+			xs: 12,
+			style: stil,
+			dependsOnStates: abh,
+			hidden: '!(_states.e?.val === true && !(_states.r?.val > 0))',
+		};
 	}
 
 	if (hat('state.progress')) {

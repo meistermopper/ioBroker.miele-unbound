@@ -267,6 +267,18 @@ export class DeviceProfiles {
 				def: 0,
 			},
 			{
+				id: 'state.remainingEstimated',
+				name: {
+					en: 'Remaining Time Estimated',
+					de: 'Restzeit geschätzt',
+				},
+				role: 'indicator',
+				type: 'boolean',
+				read: true,
+				write: false,
+				def: false,
+			},
+			{
 				id: 'state.door',
 				name: { en: 'Door Open', de: 'Tür geöffnet' },
 				role: 'sensor.door',

@@ -97,6 +97,12 @@ const {
 	isDeviceDue,
 } = require('../build/lib/scheduler.js');
 const {
+	THRESHOLD_MS,
+	adjustEstimatedProgress,
+	minutesToTuple,
+	stepRemainingEstimate,
+} = require('../build/lib/restzeit.js');
+const {
 	MielePushListener,
 	syntheticHostname,
 	detectLanIp,
@@ -2415,6 +2421,201 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			expect(getProgramText(7, 217, 'de')).to.equal('Normal');
 			expect(datenpunktText('program', 'en', 7, 217)).to.equal('Normal');
 			expect(datenpunktText('program', 'de', 7, 217)).to.equal('Normal');
+		});
+	});
+
+	describe('Remaining Time Estimation (restzeit.ts & Device Manager card)', () => {
+		it('should estimate frozen remaining time after 3 minutes and 2 polls', () => {
+			const t0 = 1_000_000;
+			// Initial observation (Status 5, remaining 155 min, elapsed 0)
+			const r1 = stepRemainingEstimate(null, {
+				now: t0,
+				status: 5,
+				remaining: 155,
+				elapsed: 0,
+			});
+			expect(r1.estimated).to.be.false;
+
+			// After 2 min (1 poll) -> not yet threshold
+			const r2 = stepRemainingEstimate(r1.memory, {
+				now: t0 + 2 * 60_000,
+				status: 5,
+				remaining: 155,
+				elapsed: 0,
+			});
+			expect(r2.estimated).to.be.false;
+
+			// After 3 min (2nd poll) -> switches to estimation
+			const r3 = stepRemainingEstimate(r2.memory, {
+				now: t0 + THRESHOLD_MS,
+				status: 5,
+				remaining: 155,
+				elapsed: 0,
+			});
+			expect(r3.estimated).to.be.true;
+			expect(r3.switched).to.be.true;
+			expect(r3.remaining).to.equal(152);
+			expect(r3.elapsed).to.equal(3);
+			expect(minutesToTuple(r3.remaining)).to.deep.equal([2, 32]);
+		});
+
+		it('should pause estimation in Status 6 and resume in Status 5', () => {
+			const t0 = 1_000_000;
+			let mem = stepRemainingEstimate(null, {
+				now: t0,
+				status: 5,
+				remaining: 60,
+				elapsed: 0,
+			}).memory;
+			mem = stepRemainingEstimate(mem, {
+				now: t0 + 2 * 60_000,
+				status: 5,
+				remaining: 60,
+				elapsed: 0,
+			}).memory;
+			const running = stepRemainingEstimate(mem, {
+				now: t0 + 4 * 60_000,
+				status: 5,
+				remaining: 60,
+				elapsed: 0,
+			});
+			expect(running.estimated).to.be.true;
+			expect(running.remaining).to.equal(56);
+
+			// Enter pause at t+4m, stay paused until t+14m (10 min pause)
+			const paused1 = stepRemainingEstimate(running.memory, {
+				now: t0 + 4 * 60_000,
+				status: 6,
+				remaining: 60,
+				elapsed: 0,
+			});
+			const paused2 = stepRemainingEstimate(paused1.memory, {
+				now: t0 + 14 * 60_000,
+				status: 6,
+				remaining: 60,
+				elapsed: 0,
+			});
+			expect(paused2.estimated).to.be.true;
+			expect(paused2.remaining).to.equal(56);
+			expect(paused2.elapsed).to.equal(4);
+
+			// Resume at t+14m, check at t+16m (+2 min active)
+			const resumed1 = stepRemainingEstimate(paused2.memory, {
+				now: t0 + 14 * 60_000,
+				status: 5,
+				remaining: 60,
+				elapsed: 0,
+			});
+			const resumed2 = stepRemainingEstimate(resumed1.memory, {
+				now: t0 + 16 * 60_000,
+				status: 5,
+				remaining: 60,
+				elapsed: 0,
+			});
+			expect(resumed2.remaining).to.equal(54);
+			expect(resumed2.elapsed).to.equal(6);
+		});
+
+		it('should never estimate appliances that count down normally', () => {
+			const t0 = 1_000_000;
+			const r1 = stepRemainingEstimate(null, {
+				now: t0,
+				status: 5,
+				remaining: 60,
+				elapsed: 0,
+			});
+			const r2 = stepRemainingEstimate(r1.memory, {
+				now: t0 + 60_000,
+				status: 5,
+				remaining: 59,
+				elapsed: 1,
+			});
+			// Even if it holds 59 for 5 minutes during heating
+			const r3 = stepRemainingEstimate(r2.memory, {
+				now: t0 + 3 * 60_000,
+				status: 5,
+				remaining: 59,
+				elapsed: 1,
+			});
+			const r4 = stepRemainingEstimate(r3.memory, {
+				now: t0 + 6 * 60_000,
+				status: 5,
+				remaining: 59,
+				elapsed: 1,
+			});
+			expect(r4.estimated).to.be.false;
+		});
+
+		it('should seamlessly continue estimation after adapter restart and clamp progress to 99%', () => {
+			const t0 = 2_000_000;
+			const r1 = stepRemainingEstimate(null, {
+				now: t0,
+				status: 5,
+				remaining: 100,
+				elapsed: 0,
+				continuing: true,
+				wasEstimated: true,
+				storedElapsed: 95,
+			});
+			expect(r1.estimated).to.be.true;
+			expect(r1.remaining).to.equal(5);
+			expect(r1.elapsed).to.equal(95);
+
+			const r2 = stepRemainingEstimate(r1.memory, {
+				now: t0 + 10 * 60_000,
+				status: 5,
+				remaining: 100,
+				elapsed: 0,
+			});
+			expect(r2.remaining).to.equal(0);
+			expect(adjustEstimatedProgress(0, true, 5, 0)).to.equal(99);
+			expect(adjustEstimatedProgress(50, true, 5, 10)).to.equal(50);
+			expect(adjustEstimatedProgress(0, false, 5, 0)).to.equal(0);
+		});
+
+		it('should include state.remainingEstimated in profile and estimated/almostDone lines in DM card', () => {
+			const profile = DeviceProfiles.getProfile(2, 'de');
+			expect(
+				profile.states.some((s) => s.id === 'state.remainingEstimated'),
+			).to.be.true;
+
+			const objekte = new Map([
+				[
+					'0001.state.remainingEstimated',
+					{
+						_id: '0001.state.remainingEstimated',
+						type: 'state',
+						common: {},
+					},
+				],
+				[
+					'0001.state.remainingMinutes',
+					{
+						_id: '0001.state.remainingMinutes',
+						type: 'state',
+						common: {},
+					},
+				],
+				[
+					'0001.state.progress',
+					{ _id: '0001.state.progress', type: 'state', common: {} },
+				],
+			]);
+			const card = karte({
+				ns: 'miele-unbound.0',
+				id: '0001',
+				obj: {
+					_id: '0001',
+					type: 'device',
+					common: { name: 'TE100CWP' },
+				},
+				objekte,
+				deviceType: 2,
+				steuerung: false,
+				sprache: 'de',
+			});
+			expect(card.customInfo.schema.items._remainingEstimated).to.exist;
+			expect(card.customInfo.schema.items._almostDone).to.exist;
 		});
 	});
 });

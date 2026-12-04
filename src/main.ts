@@ -49,6 +49,12 @@ import { CAN_DESC, DeviceProfiles } from './lib/profiles.js';
 import { type ProgramSelectResult, programmWaehlen } from './lib/program.js';
 import { MielePushListener } from './lib/push.js';
 import {
+	adjustEstimatedProgress,
+	minutesToTuple,
+	type RemainingEstimateMemory,
+	stepRemainingEstimate,
+} from './lib/restzeit.js';
+import {
 	getDeviceIntervalMs,
 	getNextWakeDelayMs,
 	isDeviceActive,
@@ -93,6 +99,8 @@ interface ManagedDevice extends SchedulableDevice {
 	cycleRunning?: boolean;
 	onSinceTs?: number | null;
 	lastRawStateDiag?: string;
+	lastStatus?: number;
+	remainingEstimate?: RemainingEstimateMemory | null;
 }
 
 const CONTROL_OPCODES: Record<string, number> = {
@@ -1085,16 +1093,83 @@ export class MieleUnbound extends utils.Adapter {
 			datenpunktText('phase', lang, devType, phase),
 		);
 
-		// Times
-		const remTime = sanitizeRemainingTime(status, state.RemainingTime);
-		const remMin = timeToMinutes(remTime) || 0;
+		// Times (with estimation fallback if appliance freezes RemainingTime)
+		const rawRemTime = sanitizeRemainingTime(status, state.RemainingTime);
+		const prevStatus = dev.lastStatus;
+		dev.lastStatus = status;
+
+		let continuing =
+			prevStatus === 5 || prevStatus === 6 || prevStatus === 9;
+		let wasEstimated = false;
+		let storedElapsed: number | null = null;
+		if (dev.remainingEstimate === undefined) {
+			try {
+				const [sStat, sEst, sElap] = await Promise.all([
+					this.getStateAsync(`${sId}.state.status`),
+					this.getStateAsync(`${sId}.state.remainingEstimated`),
+					this.getStateAsync(`${sId}.state.elapsedMinutes`),
+				]);
+				const prevDbStatus = Number(sStat?.val);
+				continuing =
+					prevDbStatus === 5 ||
+					prevDbStatus === 6 ||
+					prevDbStatus === 9;
+				wasEstimated = sEst?.val === true;
+				storedElapsed =
+					typeof sElap?.val === 'number' ? sElap.val : null;
+			} catch {
+				// Ignore read errors on initial state lookup
+			}
+		}
+
+		const est = stepRemainingEstimate(dev.remainingEstimate ?? null, {
+			now: snapshotTs,
+			status,
+			remaining: timeToMinutes(rawRemTime),
+			elapsed:
+				state.ElapsedTime !== undefined
+					? timeToMinutes(state.ElapsedTime)
+					: null,
+			continuing,
+			wasEstimated,
+			storedElapsed,
+		});
+		const prevWasEstimated = dev.remainingEstimate?.estimated === true;
+		dev.remainingEstimate = est.memory;
+		set('state.remainingEstimated', est.estimated);
+
+		if (est.switched) {
+			const safeModel = sanitizeModelName(dev.model) || 'appliance';
+			this.log.info(
+				`[${safeModel} ...${sId.slice(-4)}] Remaining time stands still at ${timeToHHMM(rawRemTime)} while running - estimating from clock (state.remainingEstimated = true)`,
+			);
+		} else if (prevWasEstimated && !est.estimated) {
+			const safeModel = sanitizeModelName(dev.model) || 'appliance';
+			this.log.debug(
+				`[${safeModel} ...${sId.slice(-4)}] Remaining time estimate ended (status ${status}, appliance reports ${timeToHHMM(rawRemTime)})`,
+			);
+		}
+
+		const remTime = est.estimated
+			? minutesToTuple(est.remaining ?? 0)
+			: rawRemTime;
+		const remMin = est.estimated
+			? (est.remaining ?? 0)
+			: timeToMinutes(remTime) || 0;
 		set('state.remainingMinutes', remMin);
 		set('state.remainingHHMM', timeToHHMM(remTime));
 
-		const elapMin = timeToMinutes(state.ElapsedTime) || 0;
+		const elapMin = est.estimated
+			? (est.elapsed ?? 0)
+			: timeToMinutes(state.ElapsedTime) || 0;
 		set('state.elapsedMinutes', elapMin);
 
-		const progress = fortschritt(status, elapMin, remMin);
+		const progress = adjustEstimatedProgress(
+			fortschritt(status, elapMin, remMin),
+			est.estimated,
+			status,
+			remMin,
+		);
 		set('state.progress', progress);
 
 		const startMin =
@@ -1103,7 +1178,7 @@ export class MieleUnbound extends utils.Adapter {
 				: 0;
 		set('state.startInMinutes', startMin);
 
-		if (remMin > 0) {
+		if (remMin > 0 || (est.estimated && (status === 5 || status === 6))) {
 			const finishTime = Date.now() + (startMin + remMin) * 60000;
 			const d = new Date(finishTime);
 			const hh = String(d.getHours()).padStart(2, '0');

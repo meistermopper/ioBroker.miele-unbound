@@ -119,7 +119,7 @@ The adapter operates **strictly local-first**. The one-time Miele account login 
 Each appliance is represented by its serial number as the device object:
 
 - **`<serial>.info`**: Reachability, technical model name, material number, firmware version, IP, and `localControl` (`yes`/`no`/`unknown` derived from WiFi module type).
-- **`<serial>.state`**: Operating status, program ID and name, phase, remaining time, door, errors.
+- **`<serial>.state`**: Operating status, program ID and name, phase, remaining time (with automatic clock fallback `remainingEstimated`), door, errors.
 - **`<serial>.sensors`**: Temperature zones, spin speeds, drying steps, battery, ventilation.
 - **`<serial>.eco`**: Targeted EcoFeedback energy (kWh/Wh), water consumption, and heating metrics.
 - **`<serial>.control`**: Remote actions (start, stop, pause, power, lighting, and program selection via `control.programId`) when enabled.
@@ -131,6 +131,9 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
+### **WORK IN PROGRESS**
+- Estimate frozen remaining time from clock (state.remainingEstimated) with ≈ card hint
+
 ### 1.9.0 (2026-12-04)
 - Add info.localControl derived from WiFi module type (EK057 vs. EK057S)
 - Clarify HTTP 404 control rejection as read-only EK057 module instead of MobileStart

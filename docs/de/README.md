@@ -119,7 +119,7 @@ Der Adapter arbeitet **vollständig lokal** (*local-first*). Die einmalige Anmel
 Jedes Gerät wird durch seine Seriennummer als Device im Objektbaum abgebildet:
 
 - **`<seriennummer>.info`**: Erreichbarkeit, Modellname, Materialnummer, Firmware-Version, IP-Adresse sowie `localControl` (`yes`/`no`/`unknown` aus dem WLAN-Modultyp).
-- **`<seriennummer>.state`**: Betriebsstatus, Programm-ID und Name, Phase, Restzeiten, Tür, Fehler.
+- **`<seriennummer>.state`**: Betriebsstatus, Programm-ID und Name, Phase, Restzeiten (inkl. automatischer Schätzung `remainingEstimated`), Tür, Fehler.
 - **`<seriennummer>.sensors`**: Temperaturzonen, Schleuderdrehzahl, Trockenstufe, Akku, Lüfterstufe.
 - **`<seriennummer>.eco`**: Gezieltes EcoFeedback für Energie (kWh/Wh), Wasserverbrauch und Heizdauer.
 - **`<seriennummer>.control`**: Steuerbefehle (Start, Stopp, Pause, Power, Licht sowie Programmwahl über `control.programId`), falls aktiviert.
@@ -133,6 +133,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- Eingefrorene Restzeit nach der Uhr hochrechnen (state.remainingEstimated & ≈-Hinweis)
 
 ### 1.9.0 (2026-12-04)
 - info.localControl aus WLAN-Modultyp (EK057 vs. EK057S) abgeleitet
