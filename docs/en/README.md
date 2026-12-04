@@ -131,7 +131,7 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 1.9.0 (2026-12-04)
 - Add info.localControl derived from WiFi module type (EK057 vs. EK057S)
 - Clarify HTTP 404 control rejection as read-only EK057 module instead of MobileStart
 - Add dishwasher program 217 ("Normal") and sanitize serial numbers in TechType logs
@@ -159,11 +159,6 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ### 1.7.2 (2026-11-20)
 - Add detailed time server DNS/port-80 setup guide and clickable README link in Admin UI
-
-### 1.7.1 (2026-11-16)
-- Hide command and light buttons on Device Manager cards when appliance is offline
-- Add control.canLightOn and control.canLightOff indicators and reset control.can* on stop
-- Refine German (Heißluft plus, Automatik, drying steps) and French (Allumer, Éteindre) labels
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](../../CHANGELOG_OLD.md).
 

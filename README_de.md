@@ -133,6 +133,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+
+### 1.9.0 (2026-12-04)
 - info.localControl aus WLAN-Modultyp (EK057 vs. EK057S) abgeleitet
 - HTTP 404 bei Befehlen als read-only EK057-Modul statt MobileStart gemeldet
 - Spülprogramm 217 ("Normal") ergänzt und Seriennummern aus TechType-Logs entfernt
@@ -161,10 +163,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ### 1.7.2 (2026-11-20)
 - Ausführliche Anleitung für Zeitdienst (Pi-hole/Port 80) und README-Link im Admin ergänzt
 
-### 1.7.1 (2026-11-16)
-- Befehls- und Lichtknöpfe auf Gerätekarten bei nicht erreichbarem Gerät ausblenden
-- control.canLightOn und control.canLightOff ergänzt und control.can* beim Stopp leeren
-- Deutsche (Heißluft plus, Automatik, Trockenstufen) und französische Texte berichtigt
+[Ältere Einträge](CHANGELOG_OLD.md)
 
 [Ältere Einträge](CHANGELOG_OLD.md)
 

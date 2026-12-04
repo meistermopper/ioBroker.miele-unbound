@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "miele-unbound",
-		"version": "1.8.0",
+		"version": "1.9.0",
 		"news": {
+			"1.9.0": {
+				"en": "Add info.localControl derived from WiFi module type (EK057 vs. EK057S)\nClarify HTTP 404 control rejection as read-only EK057 module instead of MobileStart\nAdd dishwasher program 217 (\"Normal\") and sanitize serial numbers in TechType logs\nLog compact raw /State on change in debug mode and document US account login\nAdd dependency overrides for Dependabot security alerts",
+				"de": "Add info.LocalControl vom WLAN-Modultyp (EK057 vs. EK057S)\nKlären Sie HTTP 404-Ablehnung als schreibgeschütztes EK057-Modul statt MobileStart\nSpülprogramm 217 („Normal“) hinzufügen und TechType-Logs löschen\nCompact Raw /State on Change im Debug-Modus protokollieren\nHinzufügen von Dependabot-Sicherheitswarnungen",
+				"ru": "Добавьте Info.localControl, полученный из типа модуля WiFi (EK057 против EK057S)\nУточните отклонение управления HTTP 404 как модуль EK057, доступный только для чтения, а не MobileStart\nДобавьте программу для посудомоечной машины 217 («Обычная») и продезинфицируйте серийные номера в журналах TechType\nРегистрируйте compact raw /State при изменении режима отладки и документируйте вход в учетную запись США\nДобавьте переопределения зависимостей для предупреждений безопасности Dependabot",
+				"pt": "Adicione info.localControl do tipo de módulo WiFi (EK057 x EK057S)\nEsclareça a rejeição do controle HTTP 404 como módulo EK057 de leitura em vez de MobileStart\nAdicione o programa 217 (“Normal”) e limpe números de série nos logs TechType\nRegistre /State ao mudar no modo debug e documente o login na conta dos EUA\nAdicione substituições aos alertas de segurança do Dependabot",
+				"nl": "Voeg informatie toe.LocalControl, afgeleid van het WiFi-moduletype (EK057 versus EK057S)\nVerduidelijk de afwijzing van HTTP 404-besturingselementen als EK057-module die alleen kan worden gelezen in plaats van MobileStart\nVoeg vaatwasserprogramma 217 („Normaal”) toe en ontsmet de serienummers in TechType-logboeken\nLogboek compact RAW/status bij wijziging in foutopsporingsmodus en inloggen op een Amerikaans account\nVoeg afhankelijkheidsoverschrijvingen toe voor beveiligingswaarschuwingen van Dependabot",
+				"fr": "Ajouter info.LocalControl dérivé du type de module WiFi (EK057 contre EK057S)\nClarifier le rejet du contrôle HTTP 404 en tant que module EK057 en lecture seule au lieu de MobileStart\nAjoutez le programme 217 (« Normal ») et nettoyez les numéros de série dans TechType Logs\nLog Compact Raw/State on Change in Debug Mode and Document Us Account Login\nModifier les alertes de sécurité de Dependabot",
+				"it": "Aggiungi Info.localControl derivato dal modulo WiFi (EK057 vs. EK057S)\nChiarire il rifiuto HTTP 404 come modulo EK057 in sola lettura e non MobileStart\nAggiunga il programma 217 («Normale») e disinfetti i numeri di serie nei log TechType\nRegistra compact raw /State in modalità debug e accedi all'account USA\nAggiungere eccezioni agli avvisi di sicurezza Dependabot",
+				"es": "Añadir info.LocalControl derivado del tipo de módulo WiFi (EK057 contra EK057S)\nAclare el rechazo del control HTTP 404 como módulo EK057 de solo lectura en lugar de MobileStart\nAñada el programa 217 de lavavajillas («Normal») y desinfecte los números de serie de TechType\nLog compact raw /State al cambiar el modo de depuración y documentar el inicio de sesión en EE. UU.\nAñada dependencias a las alertas de seguridad del Dependabot",
+				"pl": "Dodaj Info.localControl pochodzący z typu modułu WiFi (EK057 vs EK057S)\nWyjaśnij odrzucenie kontrolki HTTP 404 jako moduł EK057 tylko do odczytu zamiast MobileStart\nDodaj program zmywarki 217 („Normalny”) i odkażaj numery seryjne w dziennikach TechType\nZaloguj kompaktowy surowy/stan po zmianie trybu debugowania i udokumentuj logowanie do konta w USA\nDodaj nadpisania zależności dla alertów bezpieczeństwa Dependabot",
+				"uk": "Додати Info.localControl, отриманий з типу модуля WiFi (EK057 проти EK057S)\nУточнити відхилення керування HTTP 404 як модуль EK057 лише для читання замість MobileStart\nДодайте програму посудомийної машини 217 («Звичайна») та дезінфікуйте серійні номери в журналах TechType\nЗареєструйте компактний raw /State при зміні в режимі налагодження та вхід до облікового запису США документа\nДодати перевизначення залежностей для сповіщень безпеки Dependabot",
+				"zh-cn": "添加源自 WiFi 模块类型的 Info.LocalControl（EK057 与 EK057S）\n将 HTTP 404 控制拒绝解释为只读 EK057 模块而不是 MobileStart\n添加洗碗机程序 217（“正常”）并清理 TechType 日志中的序列号\n记录调试模式更改时的压缩原始/状态，并记录美国账户登录信息\n为 Dependabot 安全警报添加依赖项覆盖"
+			},
 			"1.8.0": {
 				"en": "Support state.fullRemoteControl and state.smartGrid from RemoteEnable\nFix MobileStart evaluation to check index 2 (index 1 is smartGrid)\nKeep appliances in active polling for 5 minutes after switching on (status 2)\nRefine German program 50 label to \"Dunkles\" and Polish \"Expres\" spelling\nBump node-forge override to ^1.4.3 to resolve Dependabot security alerts\nUpdate @iobroker/testing to ^6.3.4",
 				"de": "Support State.FullRemoteControl und State.SmartGrid von RemoteEnable\nMobileStart-Bewertung auf Index 2 korrigieren (Index 1 ist SmartGrid)\nGeräte nach dem Einschalten 5 Minuten lang aktiv abfragen (Status 2)\nVerfeinern Sie Programm 50 auf „Dunkles“ und Polnisch auf „Expres“\nNode-Forge Override auf ^1.4.3 erhöhen, um Dependabot zu lösen\nUpdate @iobroker /test auf ^6.3.4",
@@ -80,19 +93,6 @@
 				"pl": "Dodaj zdalny wybór programu za pomocą Control.ProgramID (DOP2 leaf 2/1577) i rozwijanego Menedżera urządzeń",
 				"uk": "Додайте віддалений вибір програми за допомогою Control.ProgramId (лист DOP2 2/1577) та випадаючого меню Диспетчер пристроїв",
 				"zh-cn": "通过 Control.programID（DOP2 leaf 2/1577）和 “设备管理器” 下拉列表添加远程程序选择"
-			},
-			"1.6.2": {
-				"en": "Correct MobileStart detection from RemoteEnable array to enable remote start",
-				"de": "MobileStart-Erkennung vom RemoteEnable-Array auf Fernstart umgestellt",
-				"ru": "Правильное обнаружение MobileStart из массива RemoteEnable для включения удаленного запуска",
-				"pt": "Corrija a detecção do MobileStart no array RemoteEnable para ativá-lo",
-				"nl": "Juiste MobileStart-detectie via de RemoteEnable-array om starten op afstand mogelijk te maken",
-				"fr": "Détecter MobileStart depuis la baie RemoteEnable pour activer le démarrage à distance",
-				"it": "Rileva MobileStart dall'array RemoteEnable per l'avvio remoto",
-				"es": "Detección correcta de MobileStart en la matriz RemoteEnable para el inicio remoto",
-				"pl": "Popraw wykrywanie MobileStart z tablicy RemoteEnable, aby włączyć zdalne uruchamianie",
-				"uk": "Виправте виявлення MobileStart з масиву RemoteEnable, щоб увімкнути віддалений запуск",
-				"zh-cn": "更正从 RemoteEnable 阵列中检测 MobileStart 以启用远程启动"
 			}
 		},
 		"titleLang": {
