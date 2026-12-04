@@ -133,6 +133,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+
+### 1.9.1 (2026-12-04)
 - Eingefrorene Restzeit nach der Uhr hochrechnen (state.remainingEstimated & ≈-Hinweis)
 
 ### 1.9.0 (2026-12-04)
@@ -161,8 +163,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 - Antriebsenergie ergänzt und Vorgaben für Leaf 2/6195 präzisiert
 - Alle 11 ioBroker-Sprachen für Text-Datenpunkte samt offiziellen polnischen Namen
 
-### 1.7.2 (2026-11-20)
-- Ausführliche Anleitung für Zeitdienst (Pi-hole/Port 80) und README-Link im Admin ergänzt
+[Ältere Einträge](../../CHANGELOG_OLD.md)
 
 [Ältere Einträge](../../CHANGELOG_OLD.md)
 

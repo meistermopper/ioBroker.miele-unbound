@@ -131,7 +131,7 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 1.9.1 (2026-12-04)
 - Estimate frozen remaining time from clock (state.remainingEstimated) with ≈ card hint
 
 ### 1.9.0 (2026-12-04)
@@ -159,9 +159,6 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 - Compute cycle consumption for dishwashers via counter delta
 - Add drive energy state and refine setpoint descriptions for leaf 2/6195
 - Support all 11 ioBroker admin languages for text states with verbatim Polish names
-
-### 1.7.2 (2026-11-20)
-- Add detailed time server DNS/port-80 setup guide and clickable README link in Admin UI
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

@@ -1,4 +1,7 @@
 # Older changes
+## 1.7.2 (2026-11-20)
+- Add detailed time server DNS/port-80 setup guide and clickable README link in Admin UI
+
 ## 1.7.1 (2026-11-16)
 - Hide command and light buttons on Device Manager cards when appliance is offline
 - Add control.canLightOn and control.canLightOff indicators and reset control.can* on stop

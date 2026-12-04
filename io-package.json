@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "miele-unbound",
-		"version": "1.9.0",
+		"version": "1.9.1",
 		"news": {
+			"1.9.1": {
+				"en": "Estimate frozen remaining time from clock (state.remainingEstimated) with ≈ card hint",
+				"de": "Schätzung der Restzeit ab Uhr (State.RemainingEstimated) mit ≈ Kartenhinweis",
+				"ru": "Оцените оставшееся время с момента замораживания часов (State.RemainingEstimated) с помощью ≈ подсказки по карте",
+				"pt": "Estime o tempo restante congelado do relógio (state.remaining) com ≈ card hint",
+				"nl": "Schat de resterende bevroren tijd op basis van de klok in (State.RemainingEstimated) met ≈ kaarthint",
+				"fr": "Estimez le temps qu'il reste bloqué à partir de l'horloge (State.RemainingEstimated) avec ≈ card hint",
+				"it": "Stima il tempo residuo congelato (state.RemainingEstimated) con ≈ suggerimento",
+				"es": "Estime el tiempo restante congelado del reloj (State.RemainingEstimated) con ≈ sugerencia de carta",
+				"pl": "Oszacuj zamrożony pozostały czas z zegara (State.RemainingEstimaded) za pomocą podpowiedzi do karty ≈",
+				"uk": "Оцініть заморожений час, що залишився від годинника (state.RemainingEstimated) з ≈ підказкою карти",
+				"zh-cn": "使用卡牌提示从时钟（State.reminingEstimated）估算冻结剩余时间"
+			},
 			"1.9.0": {
 				"en": "Add info.localControl derived from WiFi module type (EK057 vs. EK057S)\nClarify HTTP 404 control rejection as read-only EK057 module instead of MobileStart\nAdd dishwasher program 217 (\"Normal\") and sanitize serial numbers in TechType logs\nLog compact raw /State on change in debug mode and document US account login\nAdd dependency overrides for Dependabot security alerts",
 				"de": "Add info.LocalControl vom WLAN-Modultyp (EK057 vs. EK057S)\nKlären Sie HTTP 404-Ablehnung als schreibgeschütztes EK057-Modul statt MobileStart\nSpülprogramm 217 („Normal“) hinzufügen und TechType-Logs löschen\nCompact Raw /State on Change im Debug-Modus protokollieren\nHinzufügen von Dependabot-Sicherheitswarnungen",
@@ -80,19 +93,6 @@
 				"pl": "Ukryj przyciski poleceń i świateł na kartach Menedżera urządzeń, gdy urządzenie jest offline\nDodaj kontrolę.CanLighton i Control.CanLightOff i resetuj kontrolę.can* on stop\nPopraw etykiety niemieckie (Heißluft plus, Automatik, stopnie suszenia) i francuskie (Allumer, Éteindre)",
 				"uk": "Приховати командні та світлові кнопки на картках диспетчера пристроїв, коли пристрій не працює\nДодайте індикатори Control.CanLighton та Control.CanLightOff та скиньте контроль.Can* при зупинці\nУточнити німецькі (Heißluft plus, Automatik, етапи сушіння) та французькі (Allumer, Éteindre) етикетки",
 				"zh-cn": "设备离线时隐藏设备管理器卡上的命令和灯光按钮\n添加 Control.canLighton 和 Control.canLightOff 指示灯并重置控制。停止时可以*\n改进德国（Heièsluft plus、Automatik、干燥步骤）和法国（Allumer、Eteindre）标签"
-			},
-			"1.7.0": {
-				"en": "Add remote program selection via control.programId (DOP2 leaf 2/1577) and Device Manager dropdown",
-				"de": "Fernprogrammauswahl über Control.ProgramID (DOP2 Leaf 2/1577) und Gerätemanager hinzufügen",
-				"ru": "Добавьте удаленный выбор программ с помощью Control.programID (DOP2 leaf 2/1577) и раскрывающегося списка «Диспетчер устройств»",
-				"pt": "Adicione a seleção remota de programas via Control.programID (DOP2 folha 2/1577) e Device Manager",
-				"nl": "Programmaselectie op afstand toevoegen via Control.ProgramId (DOP2-blad 2/1577) en de keuzelijst Apparaatbeheer",
-				"fr": "Ajouter un programme à distance via Control.ProgramID (DOP2 leaf 2/1577) et le menu déroulant Device Manager",
-				"it": "Aggiungi la selezione remota tramite Control.programID (DOP2 leaf 2/1577) e Device Manager",
-				"es": "Añada la selección remota de programas mediante Control.ProgramID (DOP2 leaf 2/1577) y el menú desplegable Device Manager",
-				"pl": "Dodaj zdalny wybór programu za pomocą Control.ProgramID (DOP2 leaf 2/1577) i rozwijanego Menedżera urządzeń",
-				"uk": "Додайте віддалений вибір програми за допомогою Control.ProgramId (лист DOP2 2/1577) та випадаючого меню Диспетчер пристроїв",
-				"zh-cn": "通过 Control.programID（DOP2 leaf 2/1577）和 “设备管理器” 下拉列表添加远程程序选择"
 			}
 		},
 		"titleLang": {
