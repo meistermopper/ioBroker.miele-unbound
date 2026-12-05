@@ -131,7 +131,7 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 1.10.0 (2026-12-05)
 - Add info.unreach (indicator.maintenance.unreach) parallel to info.connected
 
 ### 1.9.2 (2026-12-05)
@@ -154,10 +154,6 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 - Refine German program 50 label to "Dunkles" and Polish "Expres" spelling
 - Bump node-forge override to ^1.4.3 to resolve Dependabot security alerts
 - Update @iobroker/testing to ^6.3.4
-
-### 1.7.4 (2026-11-21)
-- Decrypt DOP2 response payloads with AES-CBC using X-Signature in readDop2
-- Reset context rejection counter on cycle start to prevent permanent lockouts
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "miele-unbound",
-		"version": "1.9.2",
+		"version": "1.10.0",
 		"news": {
+			"1.10.0": {
+				"en": "Add info.unreach (indicator.maintenance.unreach) parallel to info.connected",
+				"de": "Fügen Sie info.unreach (indicator.maintenance.unreach) parallel zu info.connected hinzu",
+				"ru": "Добавьте info.unreach (indicator.maintenance.unreach) параллельно info.connected",
+				"pt": "Adicione info.unreach (indicator.maintenance.unreach) em paralelo a info.connected",
+				"nl": "Voeg info.unreach (indicator.maintenance.unreach) parallel toe aan info.connected",
+				"fr": "Ajoutez info.unreach (indicator.maintenance.unreach) en parallèle à info.connected",
+				"it": "Aggiungere info.unreach parallelamente a info.connected",
+				"es": "Añada info.unreach (indicator.maintenance.unreach) en paralelo a info.connected",
+				"pl": "Dodaj info.unreach (indicator.mantenance.unreach) równolegle do info.connected",
+				"uk": "Додайте info.unreach (індикатора.утримання.недосяжність) паралельно до info.connected",
+				"zh-cn": "添加与 info.connected 并行的 info.unreach（指标.maintenance.unreach）"
+			},
 			"1.9.2": {
 				"en": "Report push listener and time server TCP ports to js-controller 8 (declareUsedResources)",
 				"de": "TCP-Ports für Push Listener und Timeserver an JS-Controller 8 melden (DeclareUsedResources)",
@@ -80,19 +93,6 @@
 				"pl": "Obsługa listy struktur DOP2 typu 33 (AstruCT)\nOcena kontekstu urządzenia skrzydła 2/1585 (liczniki żywotności, ostatni cykl, pojemniki DOS)\nOblicz zużycie cyklu dla zmywarek za pomocą licznika delta\nDodaj stan energii napędu i udoskonalaj opisy wartości zadanych dla skrzydła 2/6195\nObsługa wszystkich 11 języków administracyjnych ioBroker dla stanów tekstowych z dosłownymi polskimi nazwami",
 				"uk": "Підтримка DOP2 типу 33 (ASTruct) перелік структур\nОцініть контекстний лист пристрою 2/1585 (лічильники терміну служби, останній цикл, контейнери dos)\nОбчислення споживання циклу для посудомийних машин за допомогою лічильника дельта\nДодайте енергетичний стан приводу та уточніть описи заданих точок для аркуша 2/6195\nПідтримка всіх 11 мов адміністратора IObroker для текстових станів з дослівними польськими назвами",
 				"zh-cn": "支持 DOP2 类型 33 (aStruct) 结构列表\n评估设备上下文叶子 2/1585（生命周期计数器、上一个周期、DOS 容器）\n通过计数器 delta 计算洗碗机的循环消耗\n添加驱动器能量状态并完善叶片 2/6195 的设定值描述\n支持所有 11 种 IOBroker 管理员语言，用于带有逐字波兰语名称的文本状态"
-			},
-			"1.7.2": {
-				"en": "Add detailed time server DNS/port-80 setup guide and clickable README link in Admin UI",
-				"de": "Admin-UI mit ausführlicher Timeserver-DNS/Port-80-Setupanleitung und README",
-				"ru": "Добавьте подробное руководство по настройке сервера времени DNS/Port-80 и интерактивную ссылку README в пользовательском интерфейсе администратора",
-				"pt": "Adicione o guia detalhado do servidor de horário DNS/Port-80 e o link README na Admin UI",
-				"nl": "Voeg een gedetailleerde installatiehandleiding voor de DNS-/Port-80 van de tijdserver en een klikbare README-link toe in de beheerdersinterface",
-				"fr": "Ajoutez un guide de configuration détaillé du DNS et du port 80 et un lien README dans l'interface",
-				"it": "Aggiungi una guida dettagliata al time server DNS/Port-80 e un link README in Admin UI",
-				"es": "Añada una guía detallada de configuración del DNS/Port-80 del servidor horario y el enlace README en la UI de administrador",
-				"pl": "Dodaj szczegółowy przewodnik konfiguracji serwera czasu DNS/Port-80 i klikalny link README w interfejsie administratora",
-				"uk": "Додайте детальний посібник з налаштування DNS/Port-80 сервера часу та посилання README, яке можна натиснути, у інтерфейсі адміністратора",
-				"zh-cn": "在管理员界面中添加详细的时间服务器 DNS/Port-80 设置指南和可点击的自述文件链接"
 			}
 		},
 		"titleLang": {

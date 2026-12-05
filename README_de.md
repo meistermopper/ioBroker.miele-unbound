@@ -133,6 +133,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+
+### 1.10.0 (2026-12-05)
 - info.unreach (indicator.maintenance.unreach) parallel zu info.connected ergänzt
 
 ### 1.9.2 (2026-12-05)
@@ -156,9 +158,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 - node-forge-Override auf ^1.4.3 aktualisiert (Dependabot-Sicherheitswarnungen)
 - @iobroker/testing auf ^6.3.4 aktualisiert
 
-### 1.7.4 (2026-11-21)
-- DOP2-Antworten mit AES-CBC via X-Signature in readDop2 entschlüsselt
-- Kontext-Fehlerzähler bei Programmstart zurückgesetzt (Lockout-Schutz)
+[Ältere Einträge](CHANGELOG_OLD.md)
 
 [Ältere Einträge](CHANGELOG_OLD.md)
 

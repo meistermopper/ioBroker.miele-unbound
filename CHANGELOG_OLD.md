@@ -1,4 +1,8 @@
 # Older changes
+## 1.7.4 (2026-11-21)
+- Decrypt DOP2 response payloads with AES-CBC using X-Signature in readDop2
+- Reset context rejection counter on cycle start to prevent permanent lockouts
+
 ## 1.7.3 (2026-11-20)
 - Support DOP2 type 33 (AStruct) list of structures
 - Evaluate device context leaf 2/1585 (lifetime counters, last cycle, dos containers)
