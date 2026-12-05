@@ -103,6 +103,10 @@ const {
 	stepRemainingEstimate,
 } = require('../build/lib/restzeit.js');
 const {
+	USED_RESOURCES_FEATURE,
+	registerUsedResource,
+} = require('../build/lib/usedResources.js');
+const {
 	MielePushListener,
 	syntheticHostname,
 	detectLanIp,
@@ -2616,6 +2620,60 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			});
 			expect(card.customInfo.schema.items._remainingEstimated).to.exist;
 			expect(card.customInfo.schema.items._almostDone).to.exist;
+		});
+	});
+
+	describe('js-controller 8 Used Resources (usedResources.ts)', () => {
+		it('should register resource when js-controller supports CONTROLLER_USED_RESOURCES', async () => {
+			const calls = [];
+			const adapter = {
+				supportsFeature: (f) => f === USED_RESOURCES_FEATURE,
+				registerUsedResource: async (type, data) => {
+					calls.push({ type, data });
+				},
+				log: { warn: () => {} },
+			};
+			const ok = await registerUsedResource(adapter, 'tcpPort', {
+				port: 18082,
+				bind: '0.0.0.0',
+			});
+			expect(ok).to.be.true;
+			expect(calls).to.deep.equal([
+				{ type: 'tcpPort', data: { port: 18082, bind: '0.0.0.0' } },
+			]);
+		});
+
+		it('should silently no-op on older js-controller without feature support', async () => {
+			const adapterOld = {
+				supportsFeature: () => false,
+				registerUsedResource: async () => {
+					throw new Error('must not be called');
+				},
+			};
+			expect(
+				await registerUsedResource(adapterOld, 'tcpPort', {
+					port: 8780,
+				}),
+			).to.be.false;
+			expect(await registerUsedResource({}, 'tcpPort', { port: 8780 })).to
+				.be.false;
+		});
+
+		it('should log warning and never throw if js-controller rejects registration', async () => {
+			const warnings = [];
+			const adapter = {
+				supportsFeature: () => true,
+				registerUsedResource: async () => {
+					throw new Error('port conflict');
+				},
+				log: { warn: (m) => warnings.push(m) },
+			};
+			const ok = await registerUsedResource(adapter, 'tcpPort', {
+				port: 8780,
+			});
+			expect(ok).to.be.false;
+			expect(warnings).to.have.lengthOf(1);
+			expect(warnings[0]).to.contain('port conflict');
 		});
 	});
 });

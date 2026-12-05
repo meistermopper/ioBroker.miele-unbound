@@ -133,6 +133,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- TCP-Ports von Push-Empfänger und Zeitdienst an js-controller 8 melden (declareUsedResources)
 
 ### 1.9.1 (2026-12-04)
 - Eingefrorene Restzeit nach der Uhr hochrechnen (state.remainingEstimated & ≈-Hinweis)

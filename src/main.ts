@@ -70,6 +70,10 @@ import type {
 	StateDefinition,
 } from './lib/types.js';
 import {
+	registerUsedResource,
+	type UsedResourceAdapter,
+} from './lib/usedResources.js';
+import {
 	datenpunktText,
 	normalizeSprache,
 	type SupportedLanguage,
@@ -2609,6 +2613,11 @@ export class MieleUnbound extends utils.Adapter {
 			this.log.info(
 				`Miele time server listening on ${bind || '*'}:${port}`,
 			);
+			registerUsedResource(
+				this as unknown as UsedResourceAdapter,
+				'tcpPort',
+				bind ? { port, bind } : { port },
+			).catch(() => {});
 			await this.setStateAsync('info.timeServer.running', {
 				val: true,
 				ack: true,

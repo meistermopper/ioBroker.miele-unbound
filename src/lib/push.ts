@@ -2,6 +2,10 @@ import http from 'node:http';
 import type net from 'node:net';
 import os from 'node:os';
 import type { MieleCrypto } from './crypto.js';
+import {
+	registerUsedResource,
+	type UsedResourceAdapter,
+} from './usedResources.js';
 
 const SERVICE = '_mieleathome._tcp.local';
 const CONTENT_TYPE = 'application/vnd.miele.v1+json; charset=utf-8';
@@ -160,6 +164,13 @@ export class MielePushListener {
 			this.log.info(
 				`SuperVision Push HTTP listener listening on ${this.hostIp}:${this.port}`,
 			);
+			if (this.adapter) {
+				registerUsedResource(
+					this.adapter as UsedResourceAdapter,
+					'tcpPort',
+					{ port: this.port, bind: '0.0.0.0' },
+				).catch(() => {});
+			}
 		});
 	}
 

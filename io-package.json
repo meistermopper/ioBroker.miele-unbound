@@ -135,6 +135,7 @@
 		"loglevel": "info",
 		"tier": 3,
 		"mode": "daemon",
+		"declareUsedResources": true,
 		"type": "household",
 		"compact": true,
 		"messagebox": true,

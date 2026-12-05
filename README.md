@@ -131,6 +131,9 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
+### **WORK IN PROGRESS**
+- Report push listener and time server TCP ports to js-controller 8 (declareUsedResources)
+
 ### 1.9.1 (2026-12-04)
 - Estimate frozen remaining time from clock (state.remainingEstimated) with ≈ card hint
 
