@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "miele-unbound",
-		"version": "1.9.1",
+		"version": "1.9.2",
 		"news": {
+			"1.9.2": {
+				"en": "Report push listener and time server TCP ports to js-controller 8 (declareUsedResources)",
+				"de": "TCP-Ports für Push Listener und Timeserver an JS-Controller 8 melden (DeclareUsedResources)",
+				"ru": "Сообщите о TCP-портах push-прослушивателя и сервера времени на js-контроллер 8 (DeclareUsedResources)",
+				"pt": "Relate as portas TCP do push listener e do time server ao js-controller 8",
+				"nl": "Rapporteer de TCP-poorten van de pushlistener en de tijdserver naar js-controller 8 (DeclareUsedResources)",
+				"fr": "Signalez les ports TCP du Push Listener et du Time Server à JS-Controller 8 (DeclarUsedResources)",
+				"it": "Segnala le porte TCP push listener e time server a js-controller 8 (DeclareUsedResources)",
+				"es": "Informe los puertos TCP push listener y time server a js-controller 8 (DeclareUsedResources)",
+				"pl": "Zgłoś porty TCP słuchacza push i serwera czasu do js-controller 8 (DeclareUsedResources)",
+				"uk": "Повідомити про порти TCP прослуховувача та сервера часу на js-контролер 8 (declareusedResources)",
+				"zh-cn": "向 js-controller 8（DeclareUsedResources）报告推送监听器和时间服务器 TCP"
+			},
 			"1.9.1": {
 				"en": "Estimate frozen remaining time from clock (state.remainingEstimated) with ≈ card hint",
 				"de": "Schätzung der Restzeit ab Uhr (State.RemainingEstimated) mit ≈ Kartenhinweis",
@@ -80,19 +93,6 @@
 				"pl": "Dodaj szczegółowy przewodnik konfiguracji serwera czasu DNS/Port-80 i klikalny link README w interfejsie administratora",
 				"uk": "Додайте детальний посібник з налаштування DNS/Port-80 сервера часу та посилання README, яке можна натиснути, у інтерфейсі адміністратора",
 				"zh-cn": "在管理员界面中添加详细的时间服务器 DNS/Port-80 设置指南和可点击的自述文件链接"
-			},
-			"1.7.1": {
-				"en": "Hide command and light buttons on Device Manager cards when appliance is offline\nAdd control.canLightOn and control.canLightOff indicators and reset control.can* on stop\nRefine German (Heißluft plus, Automatik, drying steps) and French (Allumer, Éteindre) labels",
-				"de": "Befehl- und Leuchttasten auf den Karten ausblenden, wenn Gerät offline ist\nFügt die Anzeigen Control.CanLighton und Control.CanLightOff hinzu und Reset Control.Can* on Stop\nLabels auf Deutsch (Heißluft plus, Automatik, Trocknen) und Französisch (Allumer, Éteindre) verfeinern",
-				"ru": "Скрыть кнопки команд и подсветки на картах диспетчера устройств, когда устройство отключено\nДобавить управление. Можно включить и управлять. Можно выключить индикаторы и сбросить управление. Возможно* при остановке\nУточните немецкие (Heißluft plus, Automatik, этапы сушки) и французские (Allumer, Éteindre) этикетки",
-				"pt": "Oculte os botões de comando e luz nas placas do Device Manager quando o aparelho está offline\nAdicione os indicadores control.canLighton e canLightoff e redefina control.can* ao parar\nRefine rótulos alemães (Heißluft plus, Automatik, secadores) e franceses",
-				"nl": "Commando- en lichtknoppen op apparaatbeheerkaarten verbergen wanneer het apparaat offline is\nControle toevoegen. Kan de verlichting aan en de bediening. Kan de lampjes uitdoen en de bediening resetten. Can* on stop\nDuitse etiketten (Heißluft plus, Automatik, droogstappen) en Franse (Allumer, Éteindre) verfijnen",
-				"fr": "Masquer les boutons de commande et les voyants des cartes Device Manager hors ligne\nAjoutez les voyants Control.CanLightOn et Control.CanLightoff et réinitialisez Control.can* on stop\nAffiner les labels allemands (Heißluft plus, Automatik, séchage) et français (Allumer, Éteindre)",
-				"it": "Nasconde i tasti di comando e luce sulle schede Device Manager quando è offline\nAggiunga gli indicatori Control.canLightOff e resetti Control.can* on stop\nAffina le etichette tedesche (Heißluft plus, Automatik) e francesi (Allumer, Éteindre)",
-				"es": "Ocultar los botones de comando y luz de las tarjetas Device Manager\nAñada los indicadores Control.CanLighton y Control.CanLightoff y restablezca el control.Can* al parar\nRefina etiquetas alemanas (Heißluft plus, Automatik, pasos de secado) y francesas (Allumer, Éteindre)",
-				"pl": "Ukryj przyciski poleceń i świateł na kartach Menedżera urządzeń, gdy urządzenie jest offline\nDodaj kontrolę.CanLighton i Control.CanLightOff i resetuj kontrolę.can* on stop\nPopraw etykiety niemieckie (Heißluft plus, Automatik, stopnie suszenia) i francuskie (Allumer, Éteindre)",
-				"uk": "Приховати командні та світлові кнопки на картках диспетчера пристроїв, коли пристрій не працює\nДодайте індикатори Control.CanLighton та Control.CanLightOff та скиньте контроль.Can* при зупинці\nУточнити німецькі (Heißluft plus, Automatik, етапи сушіння) та французькі (Allumer, Éteindre) етикетки",
-				"zh-cn": "设备离线时隐藏设备管理器卡上的命令和灯光按钮\n添加 Control.canLighton 和 Control.canLightOff 指示灯并重置控制。停止时可以*\n改进德国（Heièsluft plus、Automatik、干燥步骤）和法国（Allumer、Eteindre）标签"
 			}
 		},
 		"titleLang": {

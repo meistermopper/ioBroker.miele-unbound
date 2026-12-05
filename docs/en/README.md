@@ -131,7 +131,7 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 1.9.2 (2026-12-05)
 - Report push listener and time server TCP ports to js-controller 8 (declareUsedResources)
 
 ### 1.9.1 (2026-12-04)
@@ -155,13 +155,6 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 ### 1.7.4 (2026-11-21)
 - Decrypt DOP2 response payloads with AES-CBC using X-Signature in readDop2
 - Reset context rejection counter on cycle start to prevent permanent lockouts
-
-### 1.7.3 (2026-11-20)
-- Support DOP2 type 33 (AStruct) list of structures
-- Evaluate device context leaf 2/1585 (lifetime counters, last cycle, dos containers)
-- Compute cycle consumption for dishwashers via counter delta
-- Add drive energy state and refine setpoint descriptions for leaf 2/6195
-- Support all 11 ioBroker admin languages for text states with verbatim Polish names
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](../../CHANGELOG_OLD.md).
 

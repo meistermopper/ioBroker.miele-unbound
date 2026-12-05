@@ -133,6 +133,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+
+### 1.9.2 (2026-12-05)
 - TCP-Ports von Push-Empfänger und Zeitdienst an js-controller 8 melden (declareUsedResources)
 
 ### 1.9.1 (2026-12-04)
@@ -157,12 +159,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 - DOP2-Antworten mit AES-CBC via X-Signature in readDop2 entschlüsselt
 - Kontext-Fehlerzähler bei Programmstart zurückgesetzt (Lockout-Schutz)
 
-### 1.7.3 (2026-11-20)
-- DOP2-Typ 33 (AStruct) für Listen von Strukturen unterstützt
-- Gerätekontext 2/1585 ausgewertet (Lebenszähler, letzter Spülgang, Dosierbehälter)
-- Zyklus-Verbrauchsberechnung für Geschirrspüler via Zähler-Delta
-- Antriebsenergie ergänzt und Vorgaben für Leaf 2/6195 präzisiert
-- Alle 11 ioBroker-Sprachen für Text-Datenpunkte samt offiziellen polnischen Namen
+[Ältere Einträge](../../CHANGELOG_OLD.md)
 
 [Ältere Einträge](../../CHANGELOG_OLD.md)
 
