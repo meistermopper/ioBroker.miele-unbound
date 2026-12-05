@@ -131,6 +131,9 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
+### **WORK IN PROGRESS**
+- Add info.unreach (indicator.maintenance.unreach) parallel to info.connected
+
 ### 1.9.2 (2026-12-05)
 - Report push listener and time server TCP ports to js-controller 8 (declareUsedResources)
 

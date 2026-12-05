@@ -644,6 +644,10 @@ export class MieleUnbound extends utils.Adapter {
 						val: false,
 						ack: true,
 					});
+					await this.setStateAsync(`${dev.serial}.info.unreach`, {
+						val: true,
+						ack: true,
+					});
 					await this.updateCapabilities(dev.serial, false).catch(
 						() => {},
 					);
@@ -755,6 +759,13 @@ export class MieleUnbound extends utils.Adapter {
 				role: 'indicator.reachable',
 				type: 'boolean',
 				val: true,
+			},
+			{
+				id: 'unreach',
+				name: 'Unreachable',
+				role: 'indicator.maintenance.unreach',
+				type: 'boolean',
+				val: false,
 			},
 			{
 				id: 'model',
@@ -1055,6 +1066,7 @@ export class MieleUnbound extends utils.Adapter {
 		};
 
 		set('info.connected', true);
+		set('info.unreach', false);
 
 		// Operating Status
 		const status = state.Status ?? 1;
@@ -1378,6 +1390,24 @@ export class MieleUnbound extends utils.Adapter {
 			if (await this.getObjectAsync(`${deviceId}.info.connected`)) {
 				await this.setStateChangedAsync(`${deviceId}.info.connected`, {
 					val: false,
+					ack: true,
+				});
+			}
+			if (await this.getObjectAsync(`${deviceId}.info`)) {
+				await this.setObjectNotExistsAsync(`${deviceId}.info.unreach`, {
+					type: 'state',
+					common: {
+						name: 'Unreachable',
+						role: 'indicator.maintenance.unreach',
+						type: 'boolean',
+						read: true,
+						write: false,
+						def: true,
+					},
+					native: {},
+				});
+				await this.setStateChangedAsync(`${deviceId}.info.unreach`, {
+					val: true,
 					ack: true,
 				});
 			}
@@ -2940,6 +2970,10 @@ export class MieleUnbound extends utils.Adapter {
 				}
 				await this.setStateAsync(`${dev.serial}.info.connected`, {
 					val: false,
+					ack: true,
+				});
+				await this.setStateAsync(`${dev.serial}.info.unreach`, {
+					val: true,
 					ack: true,
 				});
 				await angebotLeeren(this, dev.serial);

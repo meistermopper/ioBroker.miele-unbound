@@ -133,6 +133,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- info.unreach (indicator.maintenance.unreach) parallel zu info.connected ergänzt
 
 ### 1.9.2 (2026-12-05)
 - TCP-Ports von Push-Empfänger und Zeitdienst an js-controller 8 melden (declareUsedResources)
