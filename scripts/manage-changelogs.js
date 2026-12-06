@@ -169,18 +169,20 @@ function processReadme(filePath, startRegex, endRegex, isEnglish) {
 		? '[Older changelog entries](CHANGELOG_OLD.md)'
 		: '[Ältere Einträge](CHANGELOG_OLD.md)';
 
+	const tail = content.substring(endIndex);
+	const hasOlderLinkInTail = isEnglish
+		? /^\[Older changelog entries\]/im.test(tail)
+		: /^\[Ältere Einträge\]/im.test(tail);
+
 	const keptText =
 		'\n\n' +
 		keepBlocks
 			.map((b) => b.lines.join('\n').trim())
 			.filter(Boolean)
 			.join('\n\n') +
-		`\n\n${olderLink}\n\n`;
+		(hasOlderLinkInTail ? '\n\n' : `\n\n${olderLink}\n\n`);
 
-	const newContent =
-		content.substring(0, searchFrom) +
-		keptText +
-		content.substring(endIndex);
+	const newContent = content.substring(0, searchFrom) + keptText + tail;
 
 	fs.writeFileSync(
 		filePath,

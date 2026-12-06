@@ -2,10 +2,15 @@ import * as utils from '@iobroker/adapter-core';
 import { handleAdminMessage } from './lib/adminMessages.js';
 import { MieleDeviceApi } from './lib/api.js';
 import type { OAuthChallenge } from './lib/cloud.js';
+import {
+	CONTROL_OPCODES,
+	type CommandHost,
+	cleanupPendingCommands,
+	handleControlStateChange,
+} from './lib/commands.js';
 import { MieleCrypto } from './lib/crypto.js';
 import {
 	deriveLocalControl,
-	formatCommandError,
 	formatStateDiagnostic,
 	parseRemoteEnable,
 	redactSerials,
@@ -16,6 +21,7 @@ import {
 	timeToHHMM,
 	timeToMinutes,
 } from './lib/definitions.js';
+import { pollDeviceContext } from './lib/deviceContext.js';
 import {
 	angebot,
 	angebotLeeren,
@@ -26,16 +32,9 @@ import {
 	MieleDeviceManager,
 } from './lib/devicemanager.js';
 import { MieleDiscovery } from './lib/discovery.js';
-import {
-	type LifetimeCounterSnapshot,
-	MieleEco,
-	protokollZeileKontext,
-	verbrauchAusZaehlern,
-} from './lib/eco.js';
+import { type LifetimeCounterSnapshot, MieleEco } from './lib/eco.js';
 import { isUnknownPhase } from './lib/enums.js';
-import { type PowerSwitchResult, schalten } from './lib/power.js';
 import { CAN_DESC, DeviceProfiles } from './lib/profiles.js';
-import { type ProgramSelectResult, programmWaehlen } from './lib/program.js';
 import { MielePushListener } from './lib/push.js';
 import {
 	adjustEstimatedProgress,
@@ -92,16 +91,6 @@ interface ManagedDevice extends SchedulableDevice {
 	remainingEstimate?: RemainingEstimateMemory | null;
 	stateChain?: Promise<void>;
 }
-
-const CONTROL_OPCODES: Record<string, number> = {
-	start: 0x01,
-	stop: 0x37,
-	pause: 0x03,
-	powerOn: 0x10,
-	powerOff: 0x13,
-	lightOn: 0x0d,
-	lightOff: 0x0e,
-};
 
 export class MieleUnbound extends utils.Adapter {
 	private pollTimer?: ioBroker.Timeout;
@@ -1545,256 +1534,17 @@ export class MieleUnbound extends utils.Adapter {
 		dev: ManagedDevice,
 		status: number,
 	): Promise<void> {
-		if (!dev.serial || !dev.api) {
-			return;
-		}
-		const isCycleRunning = status === 5 || status === 6;
-		const justStarted = isCycleRunning && !dev.cycleRunning;
-		const justEnded = !isCycleRunning && Boolean(dev.cycleRunning);
-		dev.cycleRunning = isCycleRunning;
-
-		if (justStarted) {
-			dev.contextRejections = 0;
-		}
-
-		const maxRejections = 3;
-		if ((dev.contextRejections || 0) >= maxRejections) {
-			return;
-		}
-
-		const forceQuery = justStarted || justEnded || !dev.lastContextQueryTs;
-		if (
-			!forceQuery &&
-			(!dev.active || Date.now() - (dev.lastContextQueryTs || 0) < 60000)
-		) {
-			return;
-		}
-		dev.lastContextQueryTs = Date.now();
-
-		try {
-			const res = await dev.api.readDop2(
-				dev.route || '0',
-				2,
-				1585,
-				0,
-				0,
-				3000,
-			);
-			if (res.status !== 200 || !res.body || res.body.length <= 8) {
-				if (res.status === 404 || res.status === 501) {
-					dev.contextRejections = (dev.contextRejections || 0) + 1;
-				}
-				this.log.debug(
-					`Context 2/1585 HTTP ${res.status} (${dev.contextRejections || 0}/${maxRejections})`,
-				);
-				return;
-			}
-			dev.contextRejections = 0;
-			const ctx = MieleEco.parseLeaf2_1585(res.body);
-			this.log.debug(
-				`Context 2/1585 HTTP 200 - ${protokollZeileKontext(ctx)}`,
-			);
-			if (!ctx.hatAttribute) {
-				return;
-			}
-
-			const sId = dev.serial;
-			const baseLang: 'de' | 'en' =
-				this.cfg.language === 'de' ? 'de' : 'en';
-			let ecoChannelEnsured = false;
-			const ensureEcoChannel = async (): Promise<void> => {
-				if (ecoChannelEnsured) {
-					return;
-				}
-				await this.setObjectNotExistsAsync(`${sId}.eco`, {
-					type: 'channel',
-					common: { name: 'ECO' },
-					native: {},
-				});
-				ecoChannelEnsured = true;
-			};
-			const writeDynamicEco = async (
-				sub: string,
-				name: { en: string; de: string },
-				role: string,
-				type: 'number' | 'string',
-				unit: string | undefined,
-				def: number | string,
-				val: number | string,
-			): Promise<void> => {
-				await ensureEcoChannel();
-				await this.setObjectNotExistsAsync(`${sId}.eco.${sub}`, {
-					type: 'state',
-					common: {
-						name: name[baseLang] || name.de,
-						role,
-						type,
-						...(unit ? { unit } : {}),
-						read: true,
-						write: false,
-						def,
-					},
-					native: {},
-				});
-				await this.setStateAsync(`${sId}.eco.${sub}`, {
-					val,
-					ack: true,
-				});
-			};
-
-			if (ctx.energieGesamtWh !== null) {
-				await writeDynamicEco(
-					'totalEnergyWh',
-					{
-						en: 'Total energy consumption (lifetime counter)',
-						de: 'Gesamtenergieverbrauch (Lebenszähler)',
-					},
-					'value.power.consumption',
-					'number',
-					'Wh',
-					0,
-					ctx.energieGesamtWh,
-				);
-				await writeDynamicEco(
-					'totalEnergyKWh',
-					{
-						en: 'Total energy consumption (kWh)',
-						de: 'Gesamtenergieverbrauch (kWh)',
-					},
-					'value.power.consumption',
-					'number',
-					'kWh',
-					0,
-					Math.round(ctx.energieGesamtWh) / 1000,
-				);
-			}
-			if (ctx.wasserGesamtL !== null) {
-				await writeDynamicEco(
-					'totalWater',
-					{
-						en: 'Total water consumption (lifetime counter)',
-						de: 'Gesamtwasserverbrauch (Lebenszähler)',
-					},
-					'value',
-					'number',
-					'l',
-					0,
-					ctx.wasserGesamtL,
-				);
-			}
-			if (ctx.energieLetzteWh !== null) {
-				await writeDynamicEco(
-					'lastEnergyWh',
-					{
-						en: 'Energy consumption of last programme',
-						de: 'Energieverbrauch letztes Programm',
-					},
-					'value.power.consumption',
-					'number',
-					'Wh',
-					0,
-					ctx.energieLetzteWh,
-				);
-			}
-			if (ctx.wasserLetzteL !== null) {
-				await writeDynamicEco(
-					'lastWater',
-					{
-						en: 'Water consumption of last programme',
-						de: 'Wasserverbrauch letztes Programm',
-					},
-					'value',
-					'number',
-					'l',
-					0,
-					ctx.wasserLetzteL,
-				);
-			}
-			if (ctx.dosierbehaelter !== null) {
-				await writeDynamicEco(
-					'dosContainersJson',
-					{
-						en: 'TwinDos / AutoDos containers (JSON)',
-						de: 'TwinDos / AutoDos Dosierbehälter (JSON)',
-					},
-					'json',
-					'string',
-					undefined,
-					'[]',
-					JSON.stringify(ctx.dosierbehaelter),
-				);
-			}
-
-			if (ctx.energieGesamtWh !== null || ctx.wasserGesamtL !== null) {
-				const snapshot: LifetimeCounterSnapshot = {
-					energieWh: ctx.energieGesamtWh,
-					wasserL: ctx.wasserGesamtL,
-					zeit: Date.now(),
-				};
-				dev.contextCounters = snapshot;
-				if (
-					justStarted ||
-					(isCycleRunning && !dev.contextStartCounters)
-				) {
-					dev.contextStartCounters = snapshot;
-				}
-				if (justEnded && dev.contextStartCounters) {
-					const diff = verbrauchAusZaehlern(
-						dev.contextStartCounters,
-						snapshot,
-					);
-					dev.contextStartCounters = undefined;
-					const has2_6195 =
-						dev.deviceType === 1 || dev.deviceType === 24;
-					if (diff && !has2_6195) {
-						if (diff.energieWh !== null) {
-							await writeDynamicEco(
-								'energyWh',
-								{
-									en: 'EcoFeedback Energy (Wh)',
-									de: 'EcoFeedback Energie (Wh)',
-								},
-								'value',
-								'number',
-								'Wh',
-								0,
-								diff.energieWh,
-							);
-							await writeDynamicEco(
-								'energy',
-								{
-									en: 'EcoFeedback Energy Consumption',
-									de: 'EcoFeedback Energieverbrauch',
-								},
-								'value.power.consumption',
-								'number',
-								'kWh',
-								0,
-								Math.round(diff.energieWh) / 1000,
-							);
-						}
-						if (diff.wasserL !== null) {
-							await writeDynamicEco(
-								'water',
-								{
-									en: 'EcoFeedback Water Consumption',
-									de: 'EcoFeedback Wasserverbrauch',
-								},
-								'value',
-								'number',
-								'l',
-								0,
-								diff.wasserL,
-							);
-						}
-					}
-				}
-			}
-		} catch (err) {
-			this.log.debug(
-				`Context 2/1585 read failed: ${(err as Error).message}`,
-			);
-		}
+		await pollDeviceContext(
+			{
+				language: this.cfg.language,
+				log: this.log,
+				setObjectNotExistsAsync: (id, obj) =>
+					this.setObjectNotExistsAsync(id, obj),
+				setStateAsync: (id, state) => this.setStateAsync(id, state),
+			},
+			dev,
+			status,
+		);
 	}
 
 	private async ensureStateObject(
@@ -1827,375 +1577,37 @@ export class MieleUnbound extends utils.Adapter {
 		}
 	}
 
-	private async completeCommand(
-		id: string,
-		command: string,
-		reason: string,
-		q: ioBroker.SettableState['q'],
-		logWarn = true,
-	): Promise<void> {
-		if (logWarn) {
-			this.log.warn(`Command '${command}' not executed: ${reason}`);
-		}
-		try {
-			await this.setStateAsync(id, {
-				val: false,
-				ack: true,
-				q,
-				c: `not executed: ${reason}`,
-			});
-		} catch (err) {
-			this.log.debug(
-				`${id}: could not acknowledge command - ${(err as Error).message}`,
-			);
-		}
+	private getCommandHost(): CommandHost {
+		return {
+			allowControl: Boolean(this.cfg.allowControl),
+			log: this.log,
+			getStatesAsync: (pattern) => this.getStatesAsync(pattern),
+			getStateAsync: (id) => this.getStateAsync(id),
+			setStateAsync: (id, state) => this.setStateAsync(id, state),
+			waitMs: (ms) =>
+				new Promise((resolve) => {
+					this.setTimeout(resolve, ms);
+				}),
+			findDeviceBySerial: (serial) => {
+				const ip = this.serialToIp.get(serial);
+				return ip ? this.devices.get(ip) : undefined;
+			},
+			triggerImmediatePoll: (dev) => {
+				dev.nextPoll = 0;
+				this.scheduleNextPoll(1000);
+			},
+		};
 	}
 
 	private async cleanupPendingCommands(): Promise<number> {
-		let pending: Record<string, ioBroker.State | null | undefined> = {};
-		try {
-			pending = (await this.getStatesAsync('*.control.*')) || {};
-		} catch (err) {
-			this.log.debug(
-				`Pending commands not checked: ${(err as Error).message}`,
-			);
-			return 0;
-		}
-
-		let count = 0;
-		for (const [id, state] of Object.entries(pending)) {
-			if (state?.ack !== false) {
-				continue;
-			}
-			const since = state.ts
-				? new Date(state.ts).toISOString().slice(0, 10)
-				: 'unknown';
-			this.log.info(
-				`${id}: unacknowledged command from ${since} discarded, not sent to device`,
-			);
-			try {
-				let resetVal: ioBroker.StateValue = false;
-				if (id.endsWith('.control.programId')) {
-					const curProg = await this.getStateAsync(
-						id.replace(/\.control\.programId$/, '.state.programId'),
-					);
-					resetVal =
-						curProg && typeof curProg.val === 'number'
-							? curProg.val
-							: 0;
-				}
-				await this.setStateAsync(id, {
-					val: resetVal,
-					ack: true,
-					q: 0x11,
-					c: `not executed: still pending at adapter start (set ${since})`,
-				});
-				count++;
-			} catch (err) {
-				this.log.debug(
-					`${id}: could not acknowledge - ${(err as Error).message}`,
-				);
-			}
-		}
-		return count;
+		return cleanupPendingCommands(this.getCommandHost());
 	}
 
 	private async onStateChange(
 		id: string,
 		state: ioBroker.State | null | undefined,
 	): Promise<void> {
-		if (!state || state.ack) {
-			return;
-		}
-
-		const parts = id.split('.');
-		// Expected pattern: <adapter>.<instance>.<serial>.control.<command>
-		if (parts.length < 5 || parts[3] !== 'control') {
-			return;
-		}
-
-		const serial = parts[2];
-		const command = parts[4];
-
-		if (command === 'programId') {
-			const progId = Math.round(Number(state.val));
-			if (!Number.isFinite(progId) || progId <= 0) {
-				await this.setStateAsync(id, { val: 0, ack: true });
-				return;
-			}
-			const cfg = this.cfg;
-			if (!cfg.allowControl) {
-				this.log.warn(
-					`Command 'programId' not executed: remote control is disabled in adapter settings`,
-				);
-				await this.setStateAsync(id, {
-					val: progId,
-					ack: true,
-					q: 0x11,
-					c: 'not executed: remote control is disabled in adapter settings',
-				});
-				return;
-			}
-			const ip = this.serialToIp.get(serial);
-			const dev = ip ? this.devices.get(ip) : undefined;
-			if (!dev?.api) {
-				this.log.warn(
-					`Command 'programId' not executed: appliance ${serial} not connected`,
-				);
-				await this.setStateAsync(id, {
-					val: progId,
-					ack: true,
-					q: 0x42,
-					c: `not executed: appliance ${serial} not connected`,
-				});
-				return;
-			}
-			await this.executeProgramSelect(id, serial, progId, dev);
-			return;
-		}
-
-		// If user set false, nothing to execute - acknowledge immediately so it does not stay pending
-		if (!state.val) {
-			await this.setStateAsync(id, { val: false, ack: true });
-			return;
-		}
-
-		const cfg = this.cfg;
-		if (!cfg.allowControl) {
-			await this.completeCommand(
-				id,
-				command,
-				'remote control is disabled in adapter settings',
-				0x11,
-			);
-			return;
-		}
-
-		const ip = this.serialToIp.get(serial);
-		const dev = ip ? this.devices.get(ip) : undefined;
-
-		if (!dev?.api) {
-			await this.completeCommand(
-				id,
-				command,
-				`appliance ${serial} not connected`,
-				0x42,
-			);
-			return;
-		}
-
-		if (command === 'powerOn' || command === 'powerOff') {
-			await this.executePowerSwitch(id, serial, command, dev);
-			return;
-		}
-
-		const opcode = CONTROL_OPCODES[command];
-		if (opcode === undefined) {
-			await this.completeCommand(
-				id,
-				command,
-				`unknown control command '${command}'`,
-				0x11,
-			);
-			return;
-		}
-
-		try {
-			this.log.info(
-				`Sending command ${command} (opcode 0x${opcode.toString(16)}) to ${dev.ip} (${serial})`,
-			);
-			const status = await dev.api.sendActionStatus(
-				dev.route || '0',
-				opcode,
-			);
-			if (status >= 200 && status < 300) {
-				await this.setStateAsync(id, { val: false, ack: true });
-				// Trigger immediate poll for this appliance after command execution
-				dev.nextPoll = 0;
-				this.scheduleNextPoll(1000);
-			} else {
-				await this.completeCommand(
-					id,
-					command,
-					formatCommandError(status, serial),
-					0x44,
-				);
-			}
-		} catch (err) {
-			await this.completeCommand(
-				id,
-				command,
-				`${serial} - ${(err as Error).message} (remote control might not be supported by firmware)`,
-				0x42,
-			);
-		}
-	}
-
-	private async executePowerSwitch(
-		id: string,
-		serial: string,
-		command: 'powerOn' | 'powerOff',
-		dev: ManagedDevice,
-	): Promise<void> {
-		if (!dev.api || !dev.route) {
-			await this.completeCommand(
-				id,
-				command,
-				`appliance ${serial} not connected`,
-				0x42,
-			);
-			return;
-		}
-
-		const an = command === 'powerOn';
-		let result: PowerSwitchResult;
-		try {
-			result = await schalten(dev.api, dev.route, an, {
-				deviceType: dev.deviceType,
-				protocolVersion: dev.protocolVersion,
-				log: this.log,
-				name: dev.name || serial,
-				warten: (ms) =>
-					new Promise((resolve) => {
-						this.setTimeout(resolve, ms);
-					}),
-			});
-		} catch (err) {
-			await this.completeCommand(
-				id,
-				command,
-				`${serial} - ${(err as Error).message}`,
-				0x42,
-			);
-			return;
-		}
-
-		if (!result.angenommen) {
-			await this.completeCommand(
-				id,
-				command,
-				`${serial}: ${result.fehler}`,
-				result.status === null ? 0x42 : 0x44,
-			);
-			return;
-		}
-
-		const weg = `via ${result.weg} (HTTP ${result.status})`;
-		if (result.wirkung === false) {
-			const text = `accepted ${weg}, but status did not change (still ${result.statusNachher})`;
-			this.log.warn(`Command '${command}' for ${serial}: ${text}`);
-			await this.setStateAsync(id, {
-				val: false,
-				ack: true,
-				q: 0x44,
-				c: text,
-			});
-			return;
-		}
-
-		const nachher =
-			result.wirkung === true
-				? `, status ${result.statusVorher} -> ${result.statusNachher}`
-				: '';
-		this.log.info(
-			`Command '${command}' sent to ${serial} ${weg}${nachher}`,
-		);
-		await this.setStateAsync(id, {
-			val: false,
-			ack: true,
-			c: `done ${weg}${nachher}`,
-		});
-
-		// Trigger immediate poll for this appliance after command execution
-		dev.nextPoll = 0;
-		this.scheduleNextPoll(1000);
-	}
-
-	private async executeProgramSelect(
-		id: string,
-		serial: string,
-		programId: number,
-		dev: ManagedDevice,
-	): Promise<void> {
-		if (!dev.api || !dev.route) {
-			this.log.warn(
-				`Command 'programId' not executed: appliance ${serial} not connected`,
-			);
-			await this.setStateAsync(id, {
-				val: programId,
-				ack: true,
-				q: 0x42,
-				c: `not executed: appliance ${serial} not connected`,
-			});
-			return;
-		}
-
-		let result: ProgramSelectResult;
-		try {
-			result = await programmWaehlen(dev.api, dev.route, programId, {
-				deviceType: dev.deviceType,
-				protocolVersion: dev.protocolVersion,
-				log: this.log,
-				name: dev.name || serial,
-				warten: (ms) =>
-					new Promise((resolve) => {
-						this.setTimeout(resolve, ms);
-					}),
-			});
-		} catch (err) {
-			const msg = `${serial} - ${(err as Error).message}`;
-			this.log.warn(`Command 'programId' not executed: ${msg}`);
-			await this.setStateAsync(id, {
-				val: programId,
-				ack: true,
-				q: 0x42,
-				c: `not executed: ${msg}`,
-			});
-			return;
-		}
-
-		if (!result.angenommen) {
-			const msg = `${serial}: ${result.fehler}`;
-			this.log.warn(`Command 'programId' not executed: ${msg}`);
-			await this.setStateAsync(id, {
-				val: result.programVorher ?? programId,
-				ack: true,
-				q: result.status === null ? 0x42 : 0x44,
-				c: `not executed: ${msg}`,
-			});
-			return;
-		}
-
-		const weg = `via ${result.weg} (HTTP ${result.status})`;
-		if (result.wirkung === false) {
-			const text = `accepted ${weg}, but ProgramID did not change (still ${result.programNachher})`;
-			this.log.warn(
-				`Command 'programId' (${programId}) for ${serial}: ${text}`,
-			);
-			await this.setStateAsync(id, {
-				val: result.programNachher ?? programId,
-				ack: true,
-				q: 0x44,
-				c: text,
-			});
-			return;
-		}
-
-		const nachher =
-			result.wirkung === true
-				? `, programId ${result.programVorher} -> ${result.programNachher}`
-				: '';
-		this.log.info(
-			`Command 'programId' (${programId}) sent to ${serial} ${weg}${nachher}`,
-		);
-		await this.setStateAsync(id, {
-			val: programId,
-			ack: true,
-			c: `done ${weg}${nachher}`,
-		});
-
-		dev.nextPoll = 0;
-		this.scheduleNextPoll(1000);
+		await handleControlStateChange(this.getCommandHost(), id, state);
 	}
 
 	private async onMessage(obj: ioBroker.Message): Promise<void> {

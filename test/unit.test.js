@@ -2808,4 +2808,119 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			expect(caught).to.be.an('error');
 		});
 	});
+
+	describe('Extracted Command & Device Context Handlers', () => {
+		const {
+			cleanupPendingCommands,
+			handleControlStateChange,
+		} = require('../build/lib/commands');
+		const { pollDeviceContext } = require('../build/lib/deviceContext');
+
+		it('should discard stale unacknowledged commands on startup and restore programId', async () => {
+			const writes = [];
+			const host = {
+				allowControl: true,
+				log: { info: () => {}, warn: () => {}, debug: () => {} },
+				getStatesAsync: async () => ({
+					'miele-unbound.0.0001.control.start': {
+						val: true,
+						ack: false,
+						ts: Date.UTC(2026, 11, 1),
+					},
+					'miele-unbound.0.0001.control.programId': {
+						val: 205,
+						ack: false,
+						ts: Date.UTC(2026, 11, 2),
+					},
+					'miele-unbound.0.0001.control.stop': {
+						val: false,
+						ack: true,
+						ts: Date.UTC(2026, 11, 2),
+					},
+				}),
+				getStateAsync: async (id) =>
+					id.endsWith('.state.programId')
+						? { val: 201, ack: true }
+						: null,
+				setStateAsync: async (id, state) => {
+					writes.push({ id, state });
+				},
+				waitMs: async () => {},
+				findDeviceBySerial: () => undefined,
+				triggerImmediatePoll: () => {},
+			};
+
+			const count = await cleanupPendingCommands(host);
+			expect(count).to.equal(2);
+			expect(writes).to.have.lengthOf(2);
+			expect(writes[0].state.val).to.equal(false);
+			expect(writes[0].state.ack).to.equal(true);
+			expect(writes[0].state.q).to.equal(0x11);
+			expect(writes[1].state.val).to.equal(201);
+			expect(writes[1].state.ack).to.equal(true);
+		});
+
+		it('should reject control commands cleanly when allowControl is disabled', async () => {
+			const writes = [];
+			const host = {
+				allowControl: false,
+				log: { info: () => {}, warn: () => {}, debug: () => {} },
+				getStatesAsync: async () => ({}),
+				getStateAsync: async () => null,
+				setStateAsync: async (id, state) => {
+					writes.push({ id, state });
+				},
+				waitMs: async () => {},
+				findDeviceBySerial: () => undefined,
+				triggerImmediatePoll: () => {},
+			};
+
+			await handleControlStateChange(
+				host,
+				'miele-unbound.0.0001.control.start',
+				{ val: true, ack: false },
+			);
+			expect(writes).to.have.lengthOf(1);
+			expect(writes[0].state.val).to.equal(false);
+			expect(writes[0].state.ack).to.equal(true);
+			expect(writes[0].state.q).to.equal(0x11);
+		});
+
+		it('should track 404/501 rejections in pollDeviceContext and reset on cycle start', async () => {
+			let calls = 0;
+			const dev = {
+				serial: '0001',
+				route: '0',
+				deviceType: 7,
+				active: true,
+				api: {
+					readDop2: async () => {
+						calls++;
+						return { status: 404, body: Buffer.alloc(0) };
+					},
+				},
+			};
+			const host = {
+				language: 'de',
+				log: { debug: () => {} },
+				setObjectNotExistsAsync: async () => {},
+				setStateAsync: async () => {},
+			};
+
+			await pollDeviceContext(host, dev, 2);
+			expect(dev.contextRejections).to.equal(1);
+			expect(calls).to.equal(1);
+
+			// Force lockout at 3 rejections
+			dev.contextRejections = 3;
+			dev.lastContextQueryTs = 0;
+			await pollDeviceContext(host, dev, 2);
+			expect(calls).to.equal(1);
+
+			// Starting a cycle (status 5) resets rejection counter
+			await pollDeviceContext(host, dev, 5);
+			expect(calls).to.equal(2);
+			expect(dev.contextRejections).to.equal(1);
+		});
+	});
 });

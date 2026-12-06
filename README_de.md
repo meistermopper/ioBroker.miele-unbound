@@ -136,7 +136,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 - Phasen 525 (Hygienetrocknen), 11052 (Pausiert) und 11053 (Abgebrochen) in 11 Sprachen ergänzt
 - Unbekannte Phasen einmalig melden und volle Seriennummern aus info-/warn-/error-Logs kürzen
 - Polling, State-Verarbeitung, API-Timeouts und Shutdown-Ablauf gehärtet
-- Admin-Nachrichtenhandler und Zeitdienst-Host aus main.ts ausgelagert
+- Admin-, Zeitdienst-, Befehls- und Gerätekontext-Handler aus main.ts ausgelagert
+- Doppelte Links auf CHANGELOG_OLD.md bei der Changelog-Rotation in manage-changelogs.js behoben
 
 ### 1.10.0 (2026-12-05)
 - info.unreach (indicator.maintenance.unreach) parallel zu info.connected ergänzt
@@ -161,26 +162,6 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 - Programm 50 auf Deutsch auf "Dunkles" und Polnisch "Expres" präzisiert
 - node-forge-Override auf ^1.4.3 aktualisiert (Dependabot-Sicherheitswarnungen)
 - @iobroker/testing auf ^6.3.4 aktualisiert
-
-[Ältere Einträge](CHANGELOG_OLD.md)
-
-[Ältere Einträge](CHANGELOG_OLD.md)
-
-[Ältere Einträge](CHANGELOG_OLD.md)
-
-[Ältere Einträge](CHANGELOG_OLD.md)
-
-[Ältere Einträge](CHANGELOG_OLD.md)
-
-[Ältere Einträge](CHANGELOG_OLD.md)
-
-[Ältere Einträge](CHANGELOG_OLD.md)
-
-[Ältere Einträge](CHANGELOG_OLD.md)
-
-[Ältere Einträge](CHANGELOG_OLD.md)
-
-[Ältere Einträge](CHANGELOG_OLD.md)
 
 [Ältere Einträge](CHANGELOG_OLD.md)
 
