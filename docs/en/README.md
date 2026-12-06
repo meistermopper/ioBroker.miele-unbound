@@ -131,7 +131,7 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 1.10.1 (2026-12-06)
 - Add phases 525 (hygiene drying), 11052 (paused), 11053 (cancelled) in all 11 languages
 - Log unknown programme phases once per appliance and redact full serial numbers in logs
 - Harden polling, state processing, API timeouts, and shutdown lifecycle
@@ -153,14 +153,6 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 - Add dishwasher program 217 ("Normal") and sanitize serial numbers in TechType logs
 - Log compact raw /State on change in debug mode and document US account login
 - Add dependency overrides for Dependabot security alerts
-
-### 1.8.0 (2026-11-29)
-- Support state.fullRemoteControl and state.smartGrid from RemoteEnable
-- Fix MobileStart evaluation to check index 2 (index 1 is smartGrid)
-- Keep appliances in active polling for 5 minutes after switching on (status 2)
-- Refine German program 50 label to "Dunkles" and Polish "Expres" spelling
-- Bump node-forge override to ^1.4.3 to resolve Dependabot security alerts
-- Update @iobroker/testing to ^6.3.4
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](../../CHANGELOG_OLD.md).
 

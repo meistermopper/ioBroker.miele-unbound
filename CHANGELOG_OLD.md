@@ -1,4 +1,12 @@
 # Older changes
+## 1.8.0 (2026-11-29)
+- Support state.fullRemoteControl and state.smartGrid from RemoteEnable
+- Fix MobileStart evaluation to check index 2 (index 1 is smartGrid)
+- Keep appliances in active polling for 5 minutes after switching on (status 2)
+- Refine German program 50 label to "Dunkles" and Polish "Expres" spelling
+- Bump node-forge override to ^1.4.3 to resolve Dependabot security alerts
+- Update @iobroker/testing to ^6.3.4
+
 ## 1.7.4 (2026-11-21)
 - Decrypt DOP2 response payloads with AES-CBC using X-Signature in readDop2
 - Reset context rejection counter on cycle start to prevent permanent lockouts

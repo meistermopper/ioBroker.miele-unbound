@@ -133,6 +133,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+
+### 1.10.1 (2026-12-06)
 - Phasen 525 (Hygienetrocknen), 11052 (Pausiert) und 11053 (Abgebrochen) in 11 Sprachen ergänzt
 - Unbekannte Phasen einmalig melden und volle Seriennummern aus info-/warn-/error-Logs kürzen
 - Polling, State-Verarbeitung, API-Timeouts und Shutdown-Ablauf gehärtet
@@ -154,14 +156,6 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 - Spülprogramm 217 ("Normal") ergänzt und Seriennummern aus TechType-Logs entfernt
 - Kompaktes /State-Debug-Log bei Änderung und US-Konto-Hinweis in README ergänzt
 - Dependency-Overrides für Dependabot-Sicherheitswarnungen ergänzt
-
-### 1.8.0 (2026-11-29)
-- state.fullRemoteControl und state.smartGrid aus RemoteEnable hinzugefügt
-- MobileStart-Auswertung korrigiert: Index 2 ist MobileStart, 1 ist SmartGrid
-- Geräte nach dem Einschalten (Status 2) 5 Minuten im aktiven Abfragetakt halten
-- Programm 50 auf Deutsch auf "Dunkles" und Polnisch "Expres" präzisiert
-- node-forge-Override auf ^1.4.3 aktualisiert (Dependabot-Sicherheitswarnungen)
-- @iobroker/testing auf ^6.3.4 aktualisiert
 
 [Ältere Einträge](CHANGELOG_OLD.md)
 
