@@ -133,6 +133,10 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- Phasen 525 (Hygienetrocknen), 11052 (Pausiert) und 11053 (Abgebrochen) in 11 Sprachen ergänzt
+- Unbekannte Phasen einmalig melden und volle Seriennummern aus info-/warn-/error-Logs kürzen
+- Polling, State-Verarbeitung, API-Timeouts und Shutdown-Ablauf gehärtet
+- Admin-Nachrichtenhandler und Zeitdienst-Host aus main.ts ausgelagert
 
 ### 1.10.0 (2026-12-05)
 - info.unreach (indicator.maintenance.unreach) parallel zu info.connected ergänzt

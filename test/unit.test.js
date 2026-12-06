@@ -77,12 +77,15 @@ const {
 	getStatusText,
 	parseMobileStart,
 	parseRemoteEnable,
+	redactSerials,
 	sanitizeModelName,
 	sanitizeRemainingTime,
+	shortSerial,
 	tempToCelsius,
 	timeToHHMM,
 	timeToMinutes,
 } = require('../build/lib/definitions.js');
+const { isUnknownPhase } = require('../build/lib/enums.js');
 const {
 	DeviceProfiles,
 	PROGRESS_DESC,
@@ -2674,6 +2677,135 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			expect(ok).to.be.false;
 			expect(warnings).to.have.lengthOf(1);
 			expect(warnings[0]).to.contain('port conflict');
+		});
+	});
+
+	describe('v0.7.3 Helpers (new phases, unknown phase detection, serial log redaction)', () => {
+		it('should resolve new phases 525 (dryer), 11052 and 11053 (washer) across languages', () => {
+			expect(getProgramPhaseText(2, 525, 'de')).to.equal(
+				'Hygienetrocknen',
+			);
+			expect(getProgramPhaseText(2, 525, 'en')).to.equal(
+				'Hygiene drying',
+			);
+			expect(getProgramPhaseText(1, 11052, 'de')).to.equal('Pausiert');
+			expect(getProgramPhaseText(1, 11052, 'en')).to.equal('Paused');
+			expect(getProgramPhaseText(1, 11053, 'de')).to.equal('Abgebrochen');
+			expect(getProgramPhaseText(1, 11053, 'en')).to.equal('Cancelled');
+			expect(datenpunktText('phase', 'fr', 2, 525)).to.equal(
+				'Séchage hygiène',
+			);
+			expect(datenpunktText('phase', 'pl', 1, 11052)).to.equal(
+				'Wstrzymano',
+			);
+			expect(datenpunktText('phase', 'nl', 1, 11053)).to.equal(
+				'Geannuleerd',
+			);
+		});
+
+		it('should detect unknown phases only for device types with a phase table', () => {
+			expect(isUnknownPhase(2, 11000)).to.be.true;
+			expect(isUnknownPhase(2, 525)).to.be.false;
+			expect(isUnknownPhase(1, 11052)).to.be.false;
+			expect(isUnknownPhase(1, 11053)).to.be.false;
+			expect(isUnknownPhase(999, 11000)).to.be.false;
+			expect(isUnknownPhase(2, null)).to.be.false;
+		});
+
+		it('should redact full serial numbers in log strings while preserving timestamps', () => {
+			expect(shortSerial('000123456789')).to.equal('…6789');
+			expect(
+				redactSerials('Device 000123456789 at 192.168.1.50'),
+			).to.equal('Device …6789 at 192.168.1.50');
+			expect(
+				redactSerials('TE100CWP 00012345678901234567 online'),
+			).to.equal('TE100CWP …4567 online');
+			// 13-digit millisecond timestamp must stay intact
+			expect(redactSerials('ts=1796581526000')).to.equal(
+				'ts=1796581526000',
+			);
+			// Known non-numeric serial (>= 8 chars)
+			expect(
+				redactSerials('Error on ABC123456789.state.status', [
+					'ABC123456789',
+				]),
+			).to.equal('Error on …6789.state.status');
+		});
+	});
+
+	describe('MieleDeviceApi sendRequest Timeout & Stream Guard', () => {
+		const { MieleCrypto } = require('../build/lib/crypto.js');
+		const http = require('node:http');
+
+		it('should abort stalled response via wall-clock totalTimer', async () => {
+			const sockets = new Set();
+			const server = http.createServer((_req, res) => {
+				// Send headers immediately, then stall body indefinitely
+				res.writeHead(200, {
+					'Content-Type': 'application/octet-stream',
+				});
+				res.write(Buffer.from('partial'));
+			});
+			server.on('connection', (socket) => {
+				sockets.add(socket);
+				socket.on('close', () => sockets.delete(socket));
+			});
+			await new Promise((resolve) =>
+				server.listen(0, '127.0.0.1', resolve),
+			);
+			const addr = server.address();
+			const mc = new MieleCrypto(
+				'0123456789abcdef',
+				'0123456789abcdef'.repeat(8),
+			);
+			const api = new MieleDeviceApi(`127.0.0.1:${addr.port}`, mc, {
+				timeout: 120,
+			});
+
+			let caught = null;
+			try {
+				await api.get('Devices/');
+			} catch (err) {
+				caught = err;
+			} finally {
+				for (const s of sockets) {
+					s.destroy();
+				}
+				await new Promise((resolve) => server.close(resolve));
+			}
+
+			expect(caught).to.be.an('error');
+			expect(caught.message).to.match(/timeout/i);
+		});
+
+		it('should reject cleanly when response stream aborts mid-body', async () => {
+			const server = http.createServer((_req, res) => {
+				res.writeHead(200, { 'Content-Length': '1024' });
+				res.write('abc');
+				res.socket.destroy();
+			});
+			await new Promise((resolve) =>
+				server.listen(0, '127.0.0.1', resolve),
+			);
+			const addr = server.address();
+			const mc = new MieleCrypto(
+				'0123456789abcdef',
+				'0123456789abcdef'.repeat(8),
+			);
+			const api = new MieleDeviceApi(`127.0.0.1:${addr.port}`, mc, {
+				timeout: 1000,
+			});
+
+			let caught = null;
+			try {
+				await api.get('Devices/');
+			} catch (err) {
+				caught = err;
+			} finally {
+				await new Promise((resolve) => server.close(resolve));
+			}
+
+			expect(caught).to.be.an('error');
 		});
 	});
 });

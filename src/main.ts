@@ -1,29 +1,17 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import * as utils from '@iobroker/adapter-core';
+import { handleAdminMessage } from './lib/adminMessages.js';
 import { MieleDeviceApi } from './lib/api.js';
-import { type BackupData, MieleBackup } from './lib/backup.js';
-import {
-	calculateClockDeviation,
-	checkClockAdjustment,
-	createClockPayload,
-	getTimeZone,
-} from './lib/clock.js';
-import {
-	buildAuthorizeUrl,
-	exchangeCode,
-	fetchGroupKey,
-	type OAuthChallenge,
-	parseRedirectUrl,
-} from './lib/cloud.js';
+import type { OAuthChallenge } from './lib/cloud.js';
 import { MieleCrypto } from './lib/crypto.js';
 import {
 	deriveLocalControl,
 	formatCommandError,
 	formatStateDiagnostic,
 	parseRemoteEnable,
+	redactSerials,
 	sanitizeModelName,
 	sanitizeRemainingTime,
+	shortSerial,
 	tempToCelsius,
 	timeToHHMM,
 	timeToMinutes,
@@ -44,6 +32,7 @@ import {
 	protokollZeileKontext,
 	verbrauchAusZaehlern,
 } from './lib/eco.js';
+import { isUnknownPhase } from './lib/enums.js';
 import { type PowerSwitchResult, schalten } from './lib/power.js';
 import { CAN_DESC, DeviceProfiles } from './lib/profiles.js';
 import { type ProgramSelectResult, programmWaehlen } from './lib/program.js';
@@ -61,18 +50,14 @@ import {
 	isDeviceDue,
 	type SchedulableDevice,
 } from './lib/scheduler.js';
-import { MieleTimeServer } from './lib/timeserver.js';
+import { MieleTimeHost, type TimeHostAdapter } from './lib/timeHost.js';
 import type {
 	AdapterConfig,
 	MieleIdentResponse,
 	MieleStateResponse,
-	MieleTimeSyncResponse,
 	StateDefinition,
 } from './lib/types.js';
-import {
-	registerUsedResource,
-	type UsedResourceAdapter,
-} from './lib/usedResources.js';
+import type { UsedResourceAdapter } from './lib/usedResources.js';
 import {
 	datenpunktText,
 	normalizeSprache,
@@ -105,6 +90,7 @@ interface ManagedDevice extends SchedulableDevice {
 	lastRawStateDiag?: string;
 	lastStatus?: number;
 	remainingEstimate?: RemainingEstimateMemory | null;
+	stateChain?: Promise<void>;
 }
 
 const CONTROL_OPCODES: Record<string, number> = {
@@ -116,9 +102,6 @@ const CONTROL_OPCODES: Record<string, number> = {
 	lightOn: 0x0d,
 	lightOff: 0x0e,
 };
-
-/** Upper bound of per-client time server channels to avoid unbounded object creation */
-const MAX_TIME_SERVER_CLIENTS = 50;
 
 export class MieleUnbound extends utils.Adapter {
 	private pollTimer?: ioBroker.Timeout;
@@ -133,12 +116,9 @@ export class MieleUnbound extends utils.Adapter {
 	private pushListener?: MielePushListener;
 	private lastSubnetScan = 0;
 	private scanPauseMs = 30 * 60 * 1000;
-	private timeServer?: MieleTimeServer;
-	private timeServerRequests = 0;
-	private timeServerClients: Map<string, { count: number }> = new Map();
-	private timeServerChain: Promise<void> = Promise.resolve();
+	private readonly timeHost = new MieleTimeHost();
 	private clockTimer?: ioBroker.Timeout;
-	private clockInitializedDevices: Set<string> = new Set();
+	private unknownPhasesLogged: Set<string> = new Set();
 	private isSubnetScanning = false;
 	private readonly abortController = new AbortController();
 
@@ -172,8 +152,48 @@ export class MieleUnbound extends utils.Adapter {
 		this.on('unload', this.onUnload.bind(this));
 	}
 
+	private protectLog(): void {
+		const log = this.log as ioBroker.Logger & {
+			_serialsProtected?: boolean;
+		};
+		if (!log || log._serialsProtected) {
+			return;
+		}
+		for (const level of ['info', 'warn', 'error'] as const) {
+			const orig = log[level].bind(log);
+			log[level] = (msg: string) =>
+				orig(
+					typeof msg === 'string'
+						? redactSerials(msg, this.serialToIp.keys())
+						: msg,
+				);
+		}
+		log._serialsProtected = true;
+	}
+
+	private reportUnknownPhase(
+		serial: string,
+		dev: ManagedDevice,
+		devType: number,
+		phase: unknown,
+	): void {
+		if (!isUnknownPhase(devType, phase)) {
+			return;
+		}
+		const key = `${serial}|${phase}`;
+		if (this.unknownPhasesLogged.has(key)) {
+			return;
+		}
+		this.unknownPhasesLogged.add(key);
+		const safeModel = sanitizeModelName(dev.model) || 'appliance';
+		this.log.info(
+			`${safeModel} ${shortSerial(serial)}: programme phase ${phase} is not in any known Miele phase table (deviceType ${devType})`,
+		);
+	}
+
 	private async onReady(): Promise<void> {
 		this.isUnloading = false;
+		this.protectLog();
 
 		// Ensure instance info objects exist
 		await this.setObjectNotExistsAsync('info', {
@@ -513,11 +533,11 @@ export class MieleUnbound extends utils.Adapter {
 			(d) => d.connected,
 		);
 
-		for (const [ip, dev] of this.devices.entries()) {
+		for (const [ip, dev] of Array.from(this.devices.entries())) {
 			if (this.isUnloading) {
 				return;
 			}
-			if (!dev.api) {
+			if (!dev.api || this.devices.get(ip) !== dev) {
 				continue;
 			}
 
@@ -567,7 +587,7 @@ export class MieleUnbound extends utils.Adapter {
 					}
 				}
 
-				if (!dev.route || !dev.serial) {
+				if (this.devices.get(ip) !== dev || !dev.route || !dev.serial) {
 					continue;
 				}
 
@@ -594,6 +614,10 @@ export class MieleUnbound extends utils.Adapter {
 					throw lastErr || new Error('Empty state response');
 				}
 
+				if (this.devices.get(ip) !== dev) {
+					continue;
+				}
+
 				const wasConnected = dev.connected;
 				dev.connected = true;
 				dev.lastSeen = Date.now();
@@ -611,16 +635,21 @@ export class MieleUnbound extends utils.Adapter {
 					dev.disconnectedSince = undefined;
 				}
 				try {
-					await this.processState(dev, state, requestedAt);
+					await this.enqueueStateProcessing(dev, state, requestedAt);
 				} catch (stateErr) {
 					// Appliance is reachable; a state write failure must not mark it as disconnected
 					this.log.warn(
 						`Failed to update states for ${ip}: ${(stateErr as Error).message}`,
 					);
 				}
-				dev.nextPoll =
-					Date.now() + getDeviceIntervalMs(dev, activeMs, idleMs);
+				if (requestedAt >= (dev.lastStateTs ?? 0)) {
+					dev.nextPoll =
+						Date.now() + getDeviceIntervalMs(dev, activeMs, idleMs);
+				}
 			} catch (err) {
+				if (this.devices.get(ip) !== dev) {
+					continue;
+				}
 				dev.nextPoll = Date.now() + idleMs;
 				const wasConnected = dev.connected;
 				dev.connected = false;
@@ -640,17 +669,17 @@ export class MieleUnbound extends utils.Adapter {
 					);
 				}
 				if (dev.serial) {
-					await this.setStateAsync(`${dev.serial}.info.connected`, {
-						val: false,
-						ack: true,
-					});
-					await this.setStateAsync(`${dev.serial}.info.unreach`, {
-						val: true,
-						ack: true,
-					});
-					await this.updateCapabilities(dev.serial, false).catch(
-						() => {},
-					);
+					await Promise.allSettled([
+						this.setStateAsync(`${dev.serial}.info.connected`, {
+							val: false,
+							ack: true,
+						}),
+						this.setStateAsync(`${dev.serial}.info.unreach`, {
+							val: true,
+							ack: true,
+						}),
+						this.updateCapabilities(dev.serial, false),
+					]);
 				}
 			}
 		}
@@ -691,11 +720,12 @@ export class MieleUnbound extends utils.Adapter {
 
 		// Remove stale entries of the same appliance registered under a previous IP
 		// (e.g. after a DHCP change), otherwise they keep flipping info.connected
-		for (const [otherIp, other] of this.devices) {
+		for (const [otherIp, other] of Array.from(this.devices.entries())) {
 			if (otherIp !== dev.ip && other.serial === serial) {
 				this.log.info(
 					`Appliance ${serial} moved from ${otherIp} to ${dev.ip} - removing stale entry`,
 				);
+				other.serial = undefined;
 				this.devices.delete(otherIp);
 			}
 		}
@@ -1025,6 +1055,20 @@ export class MieleUnbound extends utils.Adapter {
 		);
 	}
 
+	private enqueueStateProcessing(
+		dev: ManagedDevice,
+		state: MieleStateResponse,
+		snapshotTs = Date.now(),
+	): Promise<void> {
+		const run = () => this.processState(dev, state, snapshotTs);
+		const next = (dev.stateChain ?? Promise.resolve()).then(run, run);
+		dev.stateChain = next.then(
+			() => {},
+			() => {},
+		);
+		return next;
+	}
+
 	private async processState(
 		dev: ManagedDevice,
 		state: MieleStateResponse,
@@ -1037,7 +1081,7 @@ export class MieleUnbound extends utils.Adapter {
 		// requested before a newer push event arrived)
 		if (dev.lastStateTs !== undefined && snapshotTs < dev.lastStateTs) {
 			this.log.debug(
-				`Discarding outdated state snapshot for ${dev.serial}`,
+				`Discarding outdated state snapshot for ${shortSerial(dev.serial)}`,
 			);
 			return;
 		}
@@ -1103,6 +1147,9 @@ export class MieleUnbound extends utils.Adapter {
 		}
 
 		const phase = state.ProgramPhase ?? 0;
+		if (state.ProgramPhase !== undefined) {
+			this.reportUnknownPhase(sId, dev, devType, state.ProgramPhase);
+		}
 		set('state.programPhase', phase);
 		set(
 			'state.programPhaseText',
@@ -1214,7 +1261,7 @@ export class MieleUnbound extends utils.Adapter {
 		// RemoteEnable
 		const remote = parseRemoteEnable(state.RemoteEnable, devType);
 		this.log.debug(
-			`[${sId}] RemoteEnable ${JSON.stringify(state.RemoteEnable)} -> fullRemoteControl: ${remote.fullRemoteControl}, smartGrid: ${remote.smartGrid}, mobileStart: ${remote.mobileStart}`,
+			`[${shortSerial(sId)}] RemoteEnable ${JSON.stringify(state.RemoteEnable)} -> fullRemoteControl: ${remote.fullRemoteControl}, smartGrid: ${remote.smartGrid}, mobileStart: ${remote.mobileStart}`,
 		);
 		if (remote.fullRemoteControl !== undefined) {
 			set('state.fullRemoteControl', remote.fullRemoteControl);
@@ -1429,24 +1476,36 @@ export class MieleUnbound extends utils.Adapter {
 			const st = await this.getStateAsync(`${serial}.${sub}`);
 			return st?.val;
 		};
-		const deviceType =
+		const [
+			rawDeviceType,
+			statusVal,
+			rawMobileStart,
+			rawConnected,
+			rawStateLight,
+			rawSensorLight,
+		] = await Promise.all([
 			dev && dev.deviceType !== undefined
-				? dev.deviceType
-				: Number(await readVal('info.deviceType'));
-		const statusVal = await readVal('state.status');
+				? Promise.resolve(dev.deviceType)
+				: readVal('info.deviceType'),
+			readVal('state.status'),
+			readVal('state.mobileStart'),
+			connected !== undefined
+				? Promise.resolve(connected)
+				: readVal('info.connected'),
+			readVal('state.light'),
+			readVal('sensors.light'),
+		]);
+		const deviceType = Number(rawDeviceType);
 		const status =
 			statusVal !== null && statusVal !== undefined
 				? Number(statusVal)
 				: null;
-		const mobileStart = Boolean(await readVal('state.mobileStart'));
-		const verbunden =
-			connected !== undefined
-				? connected
-				: Boolean(await readVal('info.connected'));
-		let lichtVal = await readVal('state.light');
-		if (lichtVal === null || lichtVal === undefined) {
-			lichtVal = await readVal('sensors.light');
-		}
+		const mobileStart = Boolean(rawMobileStart);
+		const verbunden = Boolean(rawConnected);
+		const lichtVal =
+			rawStateLight !== null && rawStateLight !== undefined
+				? rawStateLight
+				: rawSensorLight;
 		const licht = typeof lichtVal === 'boolean' ? lichtVal : null;
 
 		const z = {
@@ -1458,29 +1517,28 @@ export class MieleUnbound extends utils.Adapter {
 		};
 		const activeOffers = angebot(z);
 
-		for (const [befehl, kannState] of Object.entries(KANN_ID)) {
-			const targetVal = activeOffers.includes(befehl);
-			const cur = await this.getStateAsync(
-				`${serial}.control.${kannState}`,
-			);
-			if (!cur || cur.val !== targetVal) {
-				await this.setStateAsync(`${serial}.control.${kannState}`, {
-					val: targetVal,
-					ack: true,
-				});
-			}
-		}
+		const capabilityUpdates: Array<[string, boolean]> = [
+			...Object.entries(KANN_ID).map(
+				([befehl, kannState]): [string, boolean] => [
+					kannState,
+					activeOffers.includes(befehl),
+				],
+			),
+			['canSelectProgram', kannProgrammWaehlen(z)],
+		];
 
-		const canSelect = kannProgrammWaehlen(z);
-		const curSelect = await this.getStateAsync(
-			`${serial}.control.canSelectProgram`,
+		await Promise.all(
+			capabilityUpdates.map(async ([kannState, targetVal]) => {
+				const stateId = `${serial}.control.${kannState}`;
+				const cur = await this.getStateAsync(stateId);
+				if (!cur || cur.val !== targetVal) {
+					await this.setStateAsync(stateId, {
+						val: targetVal,
+						ack: true,
+					});
+				}
+			}),
 		);
-		if (!curSelect || curSelect.val !== canSelect) {
-			await this.setStateAsync(`${serial}.control.canSelectProgram`, {
-				val: canSelect,
-				ack: true,
-			});
-		}
 	}
 
 	private async pollDeviceContext(
@@ -2141,356 +2199,42 @@ export class MieleUnbound extends utils.Adapter {
 	}
 
 	private async onMessage(obj: ioBroker.Message): Promise<void> {
-		if (!obj?.command) {
-			return;
-		}
-		if (obj.command.startsWith('dm:')) {
-			return;
-		}
-
-		const respond = (response: unknown): void => {
-			if (obj.callback) {
-				this.sendTo(obj.from, obj.command, response, obj.callback);
-			}
-		};
-
-		try {
-			switch (obj.command) {
-				case 'getAuthorizeUrl': {
-					const cc =
-						(obj.message as { country?: string })?.country ||
-						this.cfg.country ||
-						'de';
-					const { url, challenge } = buildAuthorizeUrl(cc);
+		await handleAdminMessage(
+			{
+				namespace: this.namespace,
+				cfg: this.cfg,
+				log: this.log,
+				abortSignal: this.abortController.signal,
+				setTimeout: (fn, ms) => this.setTimeout(fn, ms),
+				clearTimeout: (id) => this.clearTimeout(id as ioBroker.Timeout),
+				sendTo: (target, command, message, callback) =>
+					this.sendTo(target, command, message, callback),
+				updateConfig: (newConfig) => this.updateConfig(newConfig),
+				getChallenge: () => this.currentChallenge,
+				setChallenge: (challenge) => {
 					this.currentChallenge = challenge;
-					try {
-						fs.writeFileSync(
-							this.getChallengeFilePath(),
-							JSON.stringify(challenge),
-							'utf8',
-						);
-					} catch {
-						// Ignore file write failure
-					}
-					respond({
-						success: true,
-						url,
-						openUrl: url,
-						window: '_blank',
-					});
-					break;
-				}
-
-				case 'fetchGroupKey': {
-					const msg = obj.message as { redirectUrl?: string };
-					const redirectUrl =
-						msg?.redirectUrl || this.cfg.redirectUrl || '';
-
-					if (!redirectUrl) {
-						respond({
-							success: false,
-							error: 'No redirect URL provided',
-						});
-						return;
-					}
-
-					let challenge = this.currentChallenge;
-					if (!challenge) {
-						try {
-							const p = this.getChallengeFilePath();
-							if (fs.existsSync(p)) {
-								challenge = JSON.parse(
-									fs.readFileSync(p, 'utf8'),
-								);
-								this.currentChallenge = challenge;
-							}
-						} catch {
-							// Ignore file read failure
-						}
-					}
-					if (!challenge) {
-						const cc = this.cfg.country || 'de';
-						challenge = buildAuthorizeUrl(cc).challenge;
-					}
-
-					const code = parseRedirectUrl(redirectUrl, challenge.state);
-					const tokenRes = await exchangeCode(challenge, code);
-					const keyRes = await fetchGroupKey(tokenRes.access_token);
-
-					try {
-						const p = this.getChallengeFilePath();
-						if (fs.existsSync(p)) {
-							fs.unlinkSync(p);
-						}
-					} catch {
-						// Ignore file remove failure
-					}
-
-					// Store credentials
-					await this.updateConfig({
-						groupId: keyRes.groupId,
-						groupKey: keyRes.groupKey,
-						manualGroupId: keyRes.groupId,
-						manualGroupKey: keyRes.groupKey,
-					});
-
+				},
+				onCredentialsUpdated: (groupId, groupKey) => {
 					if (!this.mc) {
 						try {
-							this.mc = new MieleCrypto(
-								keyRes.groupId,
-								keyRes.groupKey,
-							);
+							this.mc = new MieleCrypto(groupId, groupKey);
 						} catch (e) {
 							this.log.error(
 								`Failed to initialize crypto: ${(e as Error).message}`,
 							);
 						}
 					}
-
 					if (this.devices.size === 0) {
 						this.triggerDiscovery();
 					}
-
-					this.log.info(
-						`Successfully retrieved and stored GroupID for household (${keyRes.devices.length} appliances)`,
-					);
-					respond({
-						success: true,
-						groupId: keyRes.groupId,
-						deviceCount: keyRes.devices.length,
-						result: `GroupID: ${keyRes.groupId}\nGroupKey successfully retrieved and stored! (${keyRes.devices.length} appliances found).`,
-						toast: `GroupKey retrieved successfully! (${keyRes.devices.length} appliances found)`,
-						native: {
-							groupId: keyRes.groupId,
-							groupKey: keyRes.groupKey,
-							manualGroupId: keyRes.groupId,
-							manualGroupKey: keyRes.groupKey,
-						},
-					});
-					break;
-				}
-
-				case 'exportBackup': {
-					const msg = obj.message as {
-						passphrase?: string;
-						groupId?: string;
-						manualGroupId?: string;
-						groupKey?: string;
-						manualGroupKey?: string;
-					};
-					const passphrase =
-						msg?.passphrase || this.cfg.backupPassphrase;
-					if (!passphrase || passphrase.trim().length < 4) {
-						respond({
-							success: false,
-							error: 'Passphrase must be at least 4 characters long',
-						});
-						return;
-					}
-
-					const cfg = this.cfg;
-					const groupId = (
-						msg?.groupId ||
-						msg?.manualGroupId ||
-						cfg.groupId ||
-						cfg.manualGroupId ||
-						''
-					).trim();
-					const groupKey = (
-						msg?.groupKey ||
-						msg?.manualGroupKey ||
-						cfg.groupKey ||
-						cfg.manualGroupKey ||
-						''
-					).trim();
-
-					if (!groupId || !groupKey) {
-						respond({
-							success: false,
-							error: 'No credentials to export! Please perform pairing or enter GroupID and GroupKey first.',
-							result: 'Error: No credentials found! Please perform pairing or enter Household GroupID and GroupKey first.',
-						});
-						return;
-					}
-
-					try {
-						const backupStr = MieleBackup.encrypt(
-							{
-								groupId,
-								groupKey,
-								manualDevices: cfg.manualDevices,
-							},
-							passphrase,
-						);
-
-						respond({
-							success: true,
-							backup: backupStr,
-							result: `Encrypted backup generated successfully for GroupID ${groupId}!\n\nIMPORTANT: Please copy and store this backup string in your password manager now! For security reasons, it will disappear after saving and closing.`,
-							toast: 'Backup generated! Please save the string to your password manager.',
-							native: {
-								backupExportPayload: backupStr,
-								backupPayload: backupStr,
-							},
-						});
-					} catch (err) {
-						respond({
-							success: false,
-							error: (err as Error).message,
-						});
-					}
-					break;
-				}
-
-				case 'importBackup': {
-					const msg = obj.message as {
-						backup?: string;
-						passphrase?: string;
-					};
-					const passphrase = (
-						msg?.passphrase ||
-						this.cfg.backupPassphrase ||
-						''
-					).trim();
-					const backupStr = (
-						typeof msg?.backup === 'string' ? msg.backup : ''
-					).trim();
-
-					// biome-ignore lint/suspicious/noTemplateCurlyInString: intentional literal check for unexpanded placeholder
-					if (!backupStr || backupStr === '${data.backupPayload}') {
-						respond({
-							success: false,
-							error: 'Backup data is empty! Please paste a valid backup string into the field.',
-						});
-						return;
-					}
-					if (!passphrase) {
-						respond({
-							success: false,
-							error: 'Passphrase is required to decrypt the backup data.',
-						});
-						return;
-					}
-
-					try {
-						let data: BackupData;
-						try {
-							data = MieleBackup.decrypt(backupStr, passphrase);
-						} catch (firstErr) {
-							// Graceful fallback if the backup was created during earlier test with literal placeholder
-							try {
-								data = MieleBackup.decrypt(
-									backupStr,
-									// biome-ignore lint/suspicious/noTemplateCurlyInString: intentional literal fallback
-									'${data.backupPassphrase}',
-								);
-							} catch {
-								throw firstErr;
-							}
-						}
-
-						if (!data.groupId || !data.groupKey) {
-							respond({
-								success: false,
-								error: 'Backup contains no credentials (empty GroupID or GroupKey)!',
-								result: 'Error: The decrypted backup contains no credentials!',
-							});
-							return;
-						}
-
-						const restoredManualDevices =
-							data.manualDevices || this.cfg.manualDevices;
-						const disableAutoDiscovery =
-							Array.isArray(restoredManualDevices) &&
-							restoredManualDevices.some(
-								(d) => d.ip?.trim() && d.enabled !== false,
-							);
-
-						await this.updateConfig({
-							manualGroupId: data.groupId,
-							manualGroupKey: data.groupKey,
-							groupId: data.groupId,
-							groupKey: data.groupKey,
-							manualDevices: restoredManualDevices,
-							...(disableAutoDiscovery
-								? { autoDiscovery: false }
-								: {}),
-						});
-
-						this.log.info(
-							`Successfully restored configuration from backup (GroupID: ${data.groupId})`,
-						);
-						respond({
-							success: true,
-							groupId: data.groupId,
-							result: `Backup successfully restored! (GroupID: ${data.groupId})`,
-							toast: `Backup restored! GroupID: ${data.groupId}`,
-							native: {
-								manualGroupId: data.groupId,
-								manualGroupKey: data.groupKey,
-								groupId: data.groupId,
-								groupKey: data.groupKey,
-								manualDevices: restoredManualDevices,
-								...(disableAutoDiscovery
-									? { autoDiscovery: false }
-									: {}),
-							},
-						});
-					} catch (err) {
-						this.log.warn(
-							`Failed to restore backup: ${(err as Error).message}`,
-						);
-						respond({
-							success: false,
-							error: (err as Error).message,
-						});
-					}
-					break;
-				}
-
-				case 'discover': {
-					const discovered = await MieleDiscovery.discover(
-						4000,
-						undefined,
-						{
-							setTimeout: (fn, ms) => this.setTimeout(fn, ms),
-							clearTimeout: (id) =>
-								this.clearTimeout(id as ioBroker.Timeout),
-						},
-						this.abortController.signal,
-					);
-					respond({ success: true, devices: discovered });
-					break;
-				}
-
-				default:
-					respond({ error: `Unsupported command: ${obj.command}` });
-					break;
-			}
-		} catch (err) {
-			this.log.error(
-				`Message handler error for ${obj.command}: ${(err as Error).message}`,
-			);
-			respond({ success: false, error: (err as Error).message });
-		}
+				},
+			},
+			obj,
+		);
 	}
 
 	private sanitizeId(id: string): string {
 		return id.replace(/[^A-Za-z0-9-_]/g, '_');
-	}
-
-	private getChallengeFilePath(): string {
-		try {
-			return path.join(
-				utils.getAbsoluteDefaultDataDir(),
-				`miele_oauth_challenge_${this.namespace}.json`,
-			);
-		} catch {
-			return path.join(
-				process.cwd(),
-				`.miele_oauth_challenge_${this.namespace}.json`,
-			);
-		}
 	}
 
 	private startPushListener(): void {
@@ -2515,8 +2259,13 @@ export class MieleUnbound extends utils.Adapter {
 					}
 				}
 				if (dev) {
-					this.log.debug(`Push update received for device ${route}`);
-					await this.processState(dev, state as MieleStateResponse);
+					this.log.debug(
+						`Push update received for device ${shortSerial(route)}`,
+					);
+					await this.enqueueStateProcessing(
+						dev,
+						state as MieleStateResponse,
+					);
 					const activeMs = (cfg.pollIntervalActive || 5) * 1000;
 					const idleMs = (cfg.pollIntervalIdle || 20) * 1000;
 					dev.nextPoll =
@@ -2524,7 +2273,7 @@ export class MieleUnbound extends utils.Adapter {
 					this.scheduleNextPoll();
 				} else {
 					this.log.debug(
-						`Push update received for unknown device ${route}, triggering discovery`,
+						`Push update received for unknown device ${shortSerial(route)}, triggering discovery`,
 					);
 					if (cfg.autoDiscovery) {
 						this.triggerDiscovery();
@@ -2535,385 +2284,32 @@ export class MieleUnbound extends utils.Adapter {
 		this.pushListener.start();
 	}
 
+	private getTimeHostAdapter(): TimeHostAdapter {
+		return {
+			cfg: this.cfg,
+			isUnloading: () => this.isUnloading,
+			log: this.log,
+			getDevices: () => this.devices.entries(),
+			sanitizeId: (id: string) => this.sanitizeId(id),
+			getObjectAsync: (id: string) => this.getObjectAsync(id),
+			setObjectNotExistsAsync: (
+				id: string,
+				obj: ioBroker.SettableObject,
+			) => this.setObjectNotExistsAsync(id, obj),
+			getStateAsync: (id: string) => this.getStateAsync(id),
+			setStateAsync: (
+				id: string,
+				state: ioBroker.SettableState | ioBroker.StateValue,
+			) => this.setStateAsync(id, state),
+			usedResourceAdapter: this as unknown as UsedResourceAdapter,
+		};
+	}
+
 	/**
 	 * Starts the built-in Miele time server if configured.
 	 */
 	private async startTimeServer(): Promise<void> {
-		const cfg = this.cfg;
-		if (!cfg.timeServer) {
-			const obj = await this.getObjectAsync('info.timeServer.running');
-			if (obj) {
-				await this.setStateAsync('info.timeServer.running', {
-					val: false,
-					ack: true,
-				});
-			}
-			return;
-		}
-
-		const lang = cfg.language || 'de';
-		await this.setObjectNotExistsAsync('info.timeServer', {
-			type: 'channel',
-			common: {
-				name: lang === 'de' ? 'Miele-Zeitdienst' : 'Miele time server',
-			},
-			native: {},
-		});
-		await this.setObjectNotExistsAsync('info.timeServer.clients', {
-			type: 'channel',
-			common: {
-				name: lang === 'de' ? 'Abrufer' : 'Requesting devices',
-			},
-			native: {},
-		});
-
-		const states: [string, string, ioBroker.CommonType, string, unknown][] =
-			[
-				[
-					'running',
-					lang === 'de' ? 'Zeitdienst läuft' : 'Time server running',
-					'boolean',
-					'indicator',
-					false,
-				],
-				[
-					'requests',
-					lang === 'de'
-						? 'Zeitabfragen gesamt'
-						: 'Time requests (total)',
-					'number',
-					'value',
-					0,
-				],
-				[
-					'lastRequest',
-					lang === 'de' ? 'Letzte Zeitabfrage' : 'Last time request',
-					'number',
-					'date',
-					0,
-				],
-				[
-					'lastClient',
-					lang === 'de'
-						? 'Letzter Abrufer (IP)'
-						: 'Last requesting device (IP)',
-					'string',
-					'text',
-					'',
-				],
-			];
-
-		for (const [id, name, type, role, def] of states) {
-			await this.setObjectNotExistsAsync(`info.timeServer.${id}`, {
-				type: 'state',
-				common: { name, type, role, read: true, write: false, def },
-				native: {},
-			});
-		}
-
-		const previousRequests = await this.getStateAsync(
-			'info.timeServer.requests',
-		);
-		this.timeServerRequests =
-			previousRequests && typeof previousRequests.val === 'number'
-				? previousRequests.val
-				: 0;
-		this.timeServerClients.clear();
-
-		const port = Math.round(Number(cfg.timeServerPort)) || 8780;
-		const bind = (cfg.timeServerBind || '').trim();
-
-		this.timeServer = new MieleTimeServer({
-			port,
-			bind,
-			log: this.log,
-			onHit: (ip, timestamp) => {
-				this.timeServerChain = this.timeServerChain
-					.then(() => this.recordTimeRequest(ip, timestamp))
-					.catch((err) =>
-						this.log.warn(
-							`Time server: could not update states: ${(err as Error).message}`,
-						),
-					);
-			},
-		});
-
-		try {
-			await this.timeServer.start();
-			this.log.info(
-				`Miele time server listening on ${bind || '*'}:${port}`,
-			);
-			registerUsedResource(
-				this as unknown as UsedResourceAdapter,
-				'tcpPort',
-				bind ? { port, bind } : { port },
-			).catch(() => {});
-			await this.setStateAsync('info.timeServer.running', {
-				val: true,
-				ack: true,
-			});
-		} catch (e) {
-			this.timeServer = undefined;
-			const err = e as { code?: string; message: string };
-			const hint =
-				err.code === 'EACCES'
-					? ' - ports below 1024 require elevated privileges; use port >= 1024 and redirect 80 to it'
-					: err.code === 'EADDRINUSE'
-						? ' - the port is already in use'
-						: '';
-			this.log.error(
-				`Miele time server could not start on ${bind || '*'}:${port}: ${err.message}${hint}`,
-			);
-			await this.setStateAsync('info.timeServer.running', {
-				val: false,
-				ack: true,
-			});
-		}
-	}
-
-	/**
-	 * Records an answered time query in adapter states.
-	 */
-	private async recordTimeRequest(
-		ip: string,
-		timestamp: number,
-	): Promise<void> {
-		if (this.isUnloading) {
-			return;
-		}
-		this.timeServerRequests++;
-		await this.setStateAsync('info.timeServer.requests', {
-			val: this.timeServerRequests,
-			ack: true,
-		});
-		await this.setStateAsync('info.timeServer.lastRequest', {
-			val: timestamp,
-			ack: true,
-		});
-		await this.setStateAsync('info.timeServer.lastClient', {
-			val: ip,
-			ack: true,
-		});
-
-		const sanitizedIp = this.sanitizeId(ip.replace(/[.:]/g, '_'));
-		const clientChannel = `info.timeServer.clients.${sanitizedIp}`;
-		let client = this.timeServerClients.get(clientChannel);
-
-		if (!client && this.timeServerClients.size >= MAX_TIME_SERVER_CLIENTS) {
-			// Beyond the client limit only the total counters are tracked
-			return;
-		}
-
-		if (!client) {
-			const lang = this.cfg.language || 'de';
-			await this.setObjectNotExistsAsync(clientChannel, {
-				type: 'channel',
-				common: { name: ip },
-				native: {},
-			});
-			await this.setObjectNotExistsAsync(`${clientChannel}.requests`, {
-				type: 'state',
-				common: {
-					name: lang === 'de' ? 'Zeitabfragen' : 'Time requests',
-					type: 'number',
-					role: 'value',
-					read: true,
-					write: false,
-					def: 0,
-				},
-				native: {},
-			});
-			await this.setObjectNotExistsAsync(`${clientChannel}.lastRequest`, {
-				type: 'state',
-				common: {
-					name:
-						lang === 'de'
-							? 'Letzte Zeitabfrage'
-							: 'Last time request',
-					type: 'number',
-					role: 'date',
-					read: true,
-					write: false,
-					def: 0,
-				},
-				native: {},
-			});
-
-			const existingState = await this.getStateAsync(
-				`${clientChannel}.requests`,
-			);
-			client = {
-				count:
-					existingState && typeof existingState.val === 'number'
-						? existingState.val
-						: 0,
-			};
-			this.timeServerClients.set(clientChannel, client);
-		}
-
-		client.count++;
-		await this.setStateAsync(`${clientChannel}.requests`, {
-			val: client.count,
-			ack: true,
-		});
-		await this.setStateAsync(`${clientChannel}.lastRequest`, {
-			val: timestamp,
-			ack: true,
-		});
-	}
-
-	/**
-	 * Checks appliance clocks against local process time and adjusts if necessary.
-	 */
-	private async checkDeviceClocks(): Promise<void> {
-		const zone = getTimeZone();
-		for (const [ip, dev] of this.devices) {
-			if (this.isUnloading) {
-				return;
-			}
-			if (!dev.api || !dev.route || !dev.serial) {
-				continue;
-			}
-
-			const resource = `Devices/${dev.route}/Settings/TimeSync/`;
-			let ts: MieleTimeSyncResponse | null = null;
-			try {
-				ts = await dev.api.get<MieleTimeSyncResponse>(resource);
-			} catch (e) {
-				this.log.debug(
-					`Device clock ${dev.serial} (${ip}): TimeSync not readable (${(e as Error).message})`,
-				);
-				continue;
-			}
-
-			const { deviationS, shouldAdjust } = checkClockAdjustment(
-				ts,
-				Date.now(),
-				zone,
-			);
-
-			if (deviationS === null) {
-				this.log.debug(
-					`Device clock ${dev.serial} (${ip}): TimeSync without usable DateTime`,
-				);
-				continue;
-			}
-
-			await this.initDeviceClockStates(dev.serial);
-			await this.setStateAsync(
-				`${dev.serial}.info.timeSync.lastDeviation`,
-				{
-					val: deviationS,
-					ack: true,
-				},
-			);
-
-			if (!shouldAdjust) {
-				this.log.debug(
-					`Device clock ${dev.serial} (${ip}): deviation ${deviationS} s, within limit`,
-				);
-				continue;
-			}
-
-			const payload = createClockPayload(Date.now(), zone);
-			let status = 0;
-			try {
-				status = await dev.api.put(resource, payload);
-			} catch (e) {
-				this.log.warn(
-					`Device clock ${dev.serial} (${ip}): setting clock failed (${(e as Error).message})`,
-				);
-				continue;
-			}
-
-			if (status < 200 || status >= 300) {
-				this.log.warn(
-					`Device clock ${dev.serial} (${ip}): setting clock failed (HTTP ${status})`,
-				);
-				continue;
-			}
-
-			let deviationAfter: number | null = null;
-			try {
-				const refreshed =
-					await dev.api.get<MieleTimeSyncResponse>(resource);
-				deviationAfter = calculateClockDeviation(
-					refreshed,
-					Date.now(),
-					zone,
-				);
-			} catch {
-				// Non-critical verification read
-			}
-
-			const oldDt = ts?.DateTime;
-			const pad2 = (n: number) => String(n).padStart(2, '0');
-			const beforeStr = oldDt
-				? `${pad2(oldDt[3])}:${pad2(oldDt[4])}:${pad2(oldDt[5])}`
-				: 'unknown';
-			const sign = deviationS > 0 ? '+' : '';
-			const afterStr =
-				deviationAfter === null
-					? ''
-					: ` - deviation now ${deviationAfter} s`;
-
-			this.log.info(
-				`Device clock ${dev.serial} (${ip}): was ${beforeStr} (${sign}${deviationS} s against local time ${zone}), set to local time${afterStr}`,
-			);
-			await this.setStateAsync(`${dev.serial}.info.timeSync.lastSet`, {
-				val: Date.now(),
-				ack: true,
-			});
-		}
-	}
-
-	/**
-	 * Initializes appliance clock synchronization data points.
-	 */
-	private async initDeviceClockStates(serial: string): Promise<void> {
-		if (this.clockInitializedDevices.has(serial)) {
-			return;
-		}
-		const lang = this.cfg.language || 'de';
-		await this.setObjectNotExistsAsync(`${serial}.info.timeSync`, {
-			type: 'folder',
-			common: {
-				name: lang === 'de' ? 'Geräteuhr' : 'Appliance clock',
-			},
-			native: {},
-		});
-		await this.setObjectNotExistsAsync(`${serial}.info.timeSync.lastSet`, {
-			type: 'state',
-			common: {
-				name: lang === 'de' ? 'Uhr zuletzt gestellt' : 'Clock last set',
-				type: 'number',
-				role: 'date',
-				read: true,
-				write: false,
-				def: 0,
-			},
-			native: {},
-		});
-		await this.setObjectNotExistsAsync(
-			`${serial}.info.timeSync.lastDeviation`,
-			{
-				type: 'state',
-				common: {
-					name:
-						lang === 'de'
-							? 'Abweichung von der Ortszeit'
-							: 'Deviation from local time',
-					type: 'number',
-					role: 'value',
-					unit: 's',
-					read: true,
-					write: false,
-					def: 0,
-				},
-				native: {},
-			},
-		);
-		this.clockInitializedDevices.add(serial);
+		await this.timeHost.startTimeServer(this.getTimeHostAdapter());
 	}
 
 	/**
@@ -2926,7 +2322,8 @@ export class MieleUnbound extends utils.Adapter {
 			return;
 		}
 		this.clockTimer = this.setTimeout(() => {
-			this.checkDeviceClocks()
+			this.timeHost
+				.checkDeviceClocks(this.getTimeHostAdapter())
 				.catch((err) =>
 					this.log.debug(
 						`Device clock sync error: ${(err as Error).message}`,
@@ -2934,6 +2331,31 @@ export class MieleUnbound extends utils.Adapter {
 				)
 				.finally(() => this.scheduleClockCheck());
 		}, delayMs);
+	}
+
+	private async stopWithTimeout(
+		label: string,
+		stopPromise: Promise<unknown>,
+		timeoutMs = 1500,
+	): Promise<void> {
+		let timer: ioBroker.Timeout | undefined;
+		try {
+			await Promise.race([
+				stopPromise,
+				new Promise<void>((resolve) => {
+					timer = this.setTimeout(() => {
+						this.log.debug(
+							`${label} stop timed out after ${timeoutMs}ms during unload`,
+						);
+						resolve();
+					}, timeoutMs);
+				}),
+			]);
+		} finally {
+			if (timer) {
+				this.clearTimeout(timer);
+			}
+		}
 	}
 
 	private async onUnload(callback: () => void): Promise<void> {
@@ -2948,36 +2370,43 @@ export class MieleUnbound extends utils.Adapter {
 				this.clearTimeout(this.clockTimer);
 				this.clockTimer = undefined;
 			}
-			if (this.timeServer) {
-				await this.timeServer.stop();
-				this.timeServer = undefined;
-				await this.setStateAsync('info.timeServer.running', {
-					val: false,
-					ack: true,
-				});
-			}
-			if (this.pushListener) {
-				await this.pushListener.stop();
-				this.pushListener = undefined;
-			}
+			await Promise.allSettled([
+				this.stopWithTimeout(
+					'TimeServer',
+					this.timeHost.stop(this.getTimeHostAdapter()),
+				),
+				this.pushListener
+					? this.stopWithTimeout(
+							'PushListener',
+							this.pushListener.stop(),
+						).then(() => {
+							this.pushListener = undefined;
+						})
+					: Promise.resolve(),
+			]);
 			await this.setStateAsync('info.connection', {
 				val: false,
 				ack: true,
 			});
-			for (const dev of this.devices.values()) {
-				if (!dev.serial) {
-					continue;
-				}
-				await this.setStateAsync(`${dev.serial}.info.connected`, {
-					val: false,
-					ack: true,
-				});
-				await this.setStateAsync(`${dev.serial}.info.unreach`, {
-					val: true,
-					ack: true,
-				});
-				await angebotLeeren(this, dev.serial);
-			}
+			await Promise.allSettled(
+				Array.from(this.devices.values())
+					.filter((dev): dev is ManagedDevice & { serial: string } =>
+						Boolean(dev.serial),
+					)
+					.map(async (dev) => {
+						await Promise.allSettled([
+							this.setStateAsync(`${dev.serial}.info.connected`, {
+								val: false,
+								ack: true,
+							}),
+							this.setStateAsync(`${dev.serial}.info.unreach`, {
+								val: true,
+								ack: true,
+							}),
+							angebotLeeren(this, dev.serial),
+						]);
+					}),
+			);
 			this.log.info('Cleaned up miele-unbound adapter on unload');
 			callback();
 		} catch {

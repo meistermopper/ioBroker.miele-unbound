@@ -80,7 +80,23 @@ export class MieleDeviceApi {
 				headers['Content-Length'] = String(sendBuf.length);
 			}
 
+			const effectiveTimeout = timeoutMs || this.timeout;
 			const [hostName, portStr] = this.host.split(':');
+			let settled = false;
+			let totalTimer: NodeJS.Timeout | undefined;
+
+			const finish = (fn: () => void): void => {
+				if (settled) {
+					return;
+				}
+				settled = true;
+				if (totalTimer) {
+					clearTimeout(totalTimer);
+					totalTimer = undefined;
+				}
+				fn();
+			};
+
 			const req = http.request(
 				{
 					host: hostName,
@@ -88,41 +104,57 @@ export class MieleDeviceApi {
 					method,
 					path: `/${cleanResource}`,
 					headers,
-					timeout: timeoutMs || this.timeout,
+					timeout: effectiveTimeout,
 					signal: this.signal,
 				},
 				(res) => {
 					const chunks: Buffer[] = [];
 					// Connection drops after headers would otherwise leave the promise pending
 					// forever and block the per-device request queue
-					res.on('error', reject);
+					res.on('error', (err) => {
+						req.destroy();
+						finish(() => reject(err));
+					});
 					res.on('close', () => {
 						if (!res.complete) {
-							reject(
-								new Error(
-									`Connection to ${this.host}/${cleanResource} closed before response completed`,
+							finish(() =>
+								reject(
+									new Error(
+										`Connection to ${this.host}/${cleanResource} closed before response completed`,
+									),
 								),
 							);
 						}
 					});
 					res.on('data', (chunk) => chunks.push(chunk));
 					res.on('end', () => {
-						resolve({
-							status: res.statusCode || 0,
-							headers: res.headers,
-							body: Buffer.concat(chunks),
-						});
+						finish(() =>
+							resolve({
+								status: res.statusCode || 0,
+								headers: res.headers,
+								body: Buffer.concat(chunks),
+							}),
+						);
 					});
 				},
 			);
 
-			req.on('error', reject);
-			req.on('timeout', () => {
-				req.destroy(
-					new Error(
-						`Timeout connecting to ${this.host}/${cleanResource}`,
-					),
+			// Total request wall-clock guard (http.request timeout only covers socket inactivity)
+			totalTimer = setTimeout(() => {
+				const err = new Error(
+					`Timeout connecting to ${this.host}/${cleanResource}`,
 				);
+				req.destroy(err);
+				finish(() => reject(err));
+			}, effectiveTimeout + 500);
+
+			req.on('error', (err) => finish(() => reject(err)));
+			req.on('timeout', () => {
+				const err = new Error(
+					`Timeout connecting to ${this.host}/${cleanResource}`,
+				);
+				req.destroy(err);
+				finish(() => reject(err));
 			});
 
 			if (sendBuf) {

@@ -742,6 +742,8 @@ export const PHASES: Record<
 		11029: { en: 'Anti-crease', de: 'Knitterschutz' },
 		11044: { en: 'Automatic start', de: 'Autostart' },
 		11047: { en: 'FlexLoad active', de: 'FlexLoad aktiv' },
+		11052: { en: 'Paused', de: 'Pausiert' },
+		11053: { en: 'Cancelled', de: 'Abgebrochen' },
 		65535: { en: 'Not running', de: 'Nicht aktiv' },
 	},
 	// Tumble Dryer (2)
@@ -765,6 +767,7 @@ export const PHASES: Record<
 		522: { en: 'Finished', de: 'Fertig' },
 		523: { en: 'Extra dry', de: 'Extratrocken' },
 		524: { en: 'Hand iron', de: 'Bügelfeucht' },
+		525: { en: 'Hygiene drying', de: 'Hygienetrocknen' },
 		526: { en: 'Moisten', de: 'Befeuchten' },
 		527: { en: 'Thermo spin', de: 'Thermoschleudern' },
 		528: { en: 'Timed drying', de: 'Zeitlüften' },
@@ -1200,4 +1203,32 @@ export function formatCommandError(status: number, deviceId: string): string {
 		return `HTTP 404 from ${deviceId} - the module offers no local DOP2 control (read-only, EK057 class)`;
 	}
 	return `HTTP ${status} from ${deviceId} (is MobileStart enabled on the device?)`;
+}
+
+/**
+ * Shorten an appliance serial number for log lines to its last four characters ("…1746").
+ */
+export function shortSerial(deviceId: unknown): string {
+	return `…${String(deviceId == null ? '' : deviceId).slice(-4)}`;
+}
+
+/**
+ * Redact full appliance serial numbers in log messages: replaces known serials (>= 8 chars)
+ * as well as standalone 12-digit (Miele serial format) and >= 16-digit fabrication numbers
+ * with their last four digits ("…1746"), while preserving 13-digit millisecond timestamps.
+ */
+export function redactSerials(
+	text: unknown,
+	serials: Iterable<string> = [],
+): string {
+	let result = String(text);
+	for (const s of serials) {
+		const serial = String(s || '');
+		if (serial.length >= 8) {
+			result = result.split(serial).join(shortSerial(serial));
+		}
+	}
+	return result.replace(/(?<![\d…])(\d{12}|\d{16,})(?!\d)/g, (m) =>
+		shortSerial(m),
+	);
 }

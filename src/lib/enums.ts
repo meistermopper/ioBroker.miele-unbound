@@ -98,6 +98,8 @@ export const TABLES: Record<string, Record<string, string>> = {
 		11029: 'anti_crease',
 		11044: 'automatic_start',
 		11047: 'flex_load_active',
+		11052: 'paused',
+		11053: 'cancelled',
 		65535: 'not_running',
 	},
 	ProgramPhaseDishwasher: {
@@ -140,6 +142,7 @@ export const TABLES: Record<string, Record<string, string>> = {
 		522: 'finished',
 		523: 'extra_dry',
 		524: 'hand_iron',
+		525: 'hygiene_drying',
 		526: 'moisten',
 		527: 'thermo_spin',
 		528: 'timed_drying',
@@ -198,6 +201,7 @@ export const TABLES: Record<string, Record<string, string>> = {
 		522: 'finished',
 		523: 'extra_dry',
 		524: 'hand_iron',
+		525: 'hygiene_drying',
 		526: 'moisten',
 		527: 'thermo_spin',
 		528: 'timed_drying',
@@ -1416,4 +1420,16 @@ export function programText(
 export function phaseText(deviceType: number, phase: number): string | null {
 	const map = BY_TYPE[deviceType];
 	return map ? lookup(map.phase, phase) : null;
+}
+
+/**
+ * Returns true if the given ProgramPhase integer is not present in the known phase table
+ * for a device type that has a phase table.
+ */
+export function isUnknownPhase(deviceType: number, phase: unknown): boolean {
+	const map = BY_TYPE[deviceType];
+	if (!map?.phase || typeof phase !== 'number' || !Number.isInteger(phase)) {
+		return false;
+	}
+	return lookup(map.phase, phase) == null;
 }

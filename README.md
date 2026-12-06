@@ -131,6 +131,12 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
+### **WORK IN PROGRESS**
+- Add phases 525 (hygiene drying), 11052 (paused), 11053 (cancelled) in all 11 languages
+- Log unknown programme phases once per appliance and redact full serial numbers in logs
+- Harden polling, state processing, API timeouts, and shutdown lifecycle
+- Extract admin message handler and time server host from main module
+
 ### 1.10.0 (2026-12-05)
 - Add info.unreach (indicator.maintenance.unreach) parallel to info.connected
 

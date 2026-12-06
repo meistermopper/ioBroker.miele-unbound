@@ -109,6 +109,9 @@ export const ERGAENZUNG: Record<
 			smoothing: 'Разглаживание',
 		},
 		phase: {
+			paused: 'Приостановлено',
+			cancelled: 'Отменено',
+			hygiene_drying: 'Гигиеническая сушка',
 			not_running: 'Не работает',
 			pre_wash: 'Предварительная стирка',
 			soak: 'Замачивание',
@@ -226,6 +229,9 @@ export const ERGAENZUNG: Record<
 			smoothing: 'Розгладжування',
 		},
 		phase: {
+			paused: 'Призупинено',
+			cancelled: 'Скасовано',
+			hygiene_drying: 'Гігієнічне сушіння',
 			not_running: 'Не працює',
 			pre_wash: 'Попереднє прання',
 			soak: 'Замочування',
@@ -343,6 +349,9 @@ export const ERGAENZUNG: Record<
 			smoothing: 'Wygładzanie',
 		},
 		phase: {
+			paused: 'Wstrzymano',
+			cancelled: 'Anulowano',
+			hygiene_drying: 'Suszenie higieniczne',
 			not_running: 'Nie pracuje',
 			pre_wash: 'Pranie wstępne',
 			soak: 'Namaczanie',
@@ -460,6 +469,9 @@ export const ERGAENZUNG: Record<
 			smoothing: 'Gladstrijken',
 		},
 		phase: {
+			paused: 'Gepauzeerd',
+			cancelled: 'Geannuleerd',
+			hygiene_drying: 'Hygiënisch drogen',
 			not_running: 'Niet actief',
 			pre_wash: 'Voorwas',
 			soak: 'Weken',
@@ -539,6 +551,9 @@ export const ERGAENZUNG: Record<
 	pt: {
 		status: { default: 'Padrão', locked: 'Bloqueado' },
 		phase: {
+			paused: 'Em pausa',
+			cancelled: 'Anulado',
+			hygiene_drying: 'Secagem higiénica',
 			second_espresso: 'Segundo café expresso',
 			second_pre_brewing: 'Segunda pré-infusão',
 			second_grinding: 'Segunda moagem',
@@ -547,6 +562,9 @@ export const ERGAENZUNG: Record<
 	fr: {
 		status: { default: 'Mode standard', locked: 'Verrouillé' },
 		phase: {
+			paused: 'En pause',
+			cancelled: 'Annulé',
+			hygiene_drying: 'Séchage hygiène',
 			second_espresso: 'Deuxième espresso',
 			second_pre_brewing: 'Deuxième pré-infusion',
 			second_grinding: 'Deuxième mouture',
@@ -555,6 +573,9 @@ export const ERGAENZUNG: Record<
 	it: {
 		status: { default: 'Modalità standard', locked: 'Bloccato' },
 		phase: {
+			paused: 'In pausa',
+			cancelled: 'Annullato',
+			hygiene_drying: 'Asciugatura igienizzante',
 			second_espresso: 'Secondo caffè espresso',
 			second_pre_brewing: 'Seconda pre-infusione',
 			second_grinding: 'Seconda macinatura',
@@ -563,6 +584,9 @@ export const ERGAENZUNG: Record<
 	es: {
 		status: { default: 'Modo estándar', locked: 'Bloqueado' },
 		phase: {
+			paused: 'En pausa',
+			cancelled: 'Cancelado',
+			hygiene_drying: 'Secado higiénico',
 			second_espresso: 'Segundo café espresso',
 			second_pre_brewing: 'Segunda preinfusión',
 			second_grinding: 'Segunda molienda',
@@ -571,6 +595,9 @@ export const ERGAENZUNG: Record<
 	'zh-cn': {
 		status: { default: '标准模式', locked: '已锁定' },
 		phase: {
+			paused: '已暂停',
+			cancelled: '已取消',
+			hygiene_drying: '卫生烘干',
 			second_espresso: '第二杯浓缩咖啡',
 			second_pre_brewing: '第二次预冲泡',
 			second_grinding: '第二次研磨',
