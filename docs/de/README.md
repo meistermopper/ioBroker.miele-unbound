@@ -133,6 +133,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- @iobroker/dev-server auf 0.9.1 aktualisiert und patch-ps-tree-Workaround entfernt
 - macos-latest CI-Runner temporär deaktiviert (linux/win32)
 
 ### 1.10.1 (2026-12-06)
