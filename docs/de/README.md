@@ -133,6 +133,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- macos-latest CI-Runner temporär deaktiviert (linux/win32)
 
 ### 1.10.1 (2026-12-06)
 - Phasen 525 (Hygienetrocknen), 11052 (Pausiert) und 11053 (Abgebrochen) in 11 Sprachen ergänzt

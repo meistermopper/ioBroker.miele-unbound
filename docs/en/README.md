@@ -132,6 +132,7 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ## Changelog
 ### **WORK IN PROGRESS**
+- Temporarily disable macos-latest CI runner (linux/win32)
 
 ### 1.10.1 (2026-12-06)
 - Add phases 525 (hygiene drying), 11052 (paused), 11053 (cancelled) in all 11 languages

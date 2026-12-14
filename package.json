@@ -27,6 +27,10 @@
 	"engines": {
 		"node": ">=22"
 	},
+	"os": [
+		"linux",
+		"win32"
+	],
 	"main": "build/main.js",
 	"files": [
 		"admin",
