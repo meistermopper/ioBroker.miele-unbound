@@ -132,7 +132,7 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ## Changelog
 ### **WORK IN PROGRESS**
-- Update @iobroker/dev-server to 0.9.1 and remove obsolete patch-ps-tree workaround
+- Update @iobroker/dev-server to 0.9.2 and remove obsolete patch-ps-tree workaround
 - Temporarily disable macos-latest CI runner (linux/win32)
 
 ### 1.10.1 (2026-12-06)
