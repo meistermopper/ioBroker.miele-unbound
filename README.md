@@ -30,6 +30,9 @@ definitions for over 30 appliance classes.
 
 ## Quick Start & Setup Guide
 
+> [!IMPORTANT]
+> This adapter cannot be installed directly from GitHub. Please install it via the official ioBroker repositories (Stable / Latest) or npm.
+
 1. Install the adapter and create an instance.
 2. In the **Login & Pairing** tab, select your country and follow the step-by-step login below.
 3. Paste the captured `miele://...` address into the **miele:// Redirect URL** field and click **Fetch GroupKey**.
@@ -132,6 +135,7 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ## Changelog
 ### **WORK IN PROGRESS**
+- Set nogit flag in io-package.json and note non-GitHub install in README
 - Update @iobroker/dev-server to 0.9.2 and remove obsolete patch-ps-tree workaround
 - Temporarily disable macos-latest CI runner (linux/win32)
 

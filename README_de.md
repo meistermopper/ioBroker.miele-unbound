@@ -30,6 +30,9 @@ exakte Datenpunkte für über 30 Geräteklassen.
 
 ## Schnellstart & Einrichtung
 
+> [!IMPORTANT]
+> Dieser Adapter kann nicht direkt über GitHub installiert werden. Bitte installiere ihn über die offiziellen ioBroker-Repositories (Stable / Latest) oder npm.
+
 1. Adapter installieren und eine Instanz anlegen.
 2. Im Reiter **Anmeldung & Pairing** das Land wählen und der folgenden Schritt-für-Schritt-Anleitung folgen.
 3. Die abgefangene `miele://...`-Adresse in das Feld **miele://-Redirect-URL** einfügen und auf **GroupKey abrufen** klicken.
@@ -133,6 +136,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- nogit-Flag in io-package.json und Installationshinweis in README ergänzt
 - @iobroker/dev-server auf 0.9.2 aktualisiert und patch-ps-tree-Workaround entfernt
 - macos-latest CI-Runner temporär deaktiviert (linux/win32)
 
