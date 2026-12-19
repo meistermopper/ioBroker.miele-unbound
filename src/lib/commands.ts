@@ -1,7 +1,13 @@
 import type { MieleDeviceApi } from './api.js';
-import { formatCommandError } from './definitions.js';
+import {
+	formatCommandError,
+	HOB_DEVICE_TYPES,
+	shortSerial,
+} from './definitions.js';
 import { type PowerSwitchResult, schalten } from './power.js';
 import { type ProgramSelectResult, programmWaehlen } from './program.js';
+
+export { HOB_DEVICE_TYPES };
 
 export const CONTROL_OPCODES: Record<string, number> = {
 	start: 0x01,
@@ -284,6 +290,26 @@ async function executeProgramSelect(
 	host.triggerImmediatePoll(dev);
 }
 
+async function resolveDeviceType(
+	host: CommandHost,
+	serial: string,
+	dev: CommandDevice,
+): Promise<number | null> {
+	if (dev.deviceType !== undefined && !Number.isNaN(Number(dev.deviceType))) {
+		return Number(dev.deviceType);
+	}
+	try {
+		const st = await host.getStateAsync(`${serial}.info.deviceType`);
+		const n =
+			st && st.val !== null && st.val !== undefined && st.val !== ''
+				? Number(st.val)
+				: Number.NaN;
+		return Number.isNaN(n) ? null : n;
+	} catch {
+		return null;
+	}
+}
+
 /**
  * Handles user commands written to `<adapter>.<instance>.<serial>.control.<command>`.
  */
@@ -326,13 +352,25 @@ export async function handleControlStateChange(
 		const dev = host.findDeviceBySerial(serial);
 		if (!dev?.api) {
 			host.log.warn(
-				`Command 'programId' not executed: appliance ${serial} not connected`,
+				`Command 'programId' not executed: appliance ${shortSerial(serial)} not connected`,
 			);
 			await host.setStateAsync(id, {
 				val: progId,
 				ack: true,
 				q: 0x42,
-				c: `not executed: appliance ${serial} not connected`,
+				c: `not executed: appliance ${shortSerial(serial)} not connected`,
+			});
+			return;
+		}
+		const progDevType = await resolveDeviceType(host, serial, dev);
+		if (progDevType !== null && HOB_DEVICE_TYPES.has(progDevType)) {
+			const reason = `${shortSerial(serial)} is a hob - hobs are never switched remotely`;
+			host.log.warn(`Command 'programId' not executed: ${reason}`);
+			await host.setStateAsync(id, {
+				val: progId,
+				ack: true,
+				q: 0x11,
+				c: `not executed: ${reason}`,
 			});
 			return;
 		}
@@ -363,8 +401,20 @@ export async function handleControlStateChange(
 			host,
 			id,
 			command,
-			`appliance ${serial} not connected`,
+			`appliance ${shortSerial(serial)} not connected`,
 			0x42,
+		);
+		return;
+	}
+
+	const devType = await resolveDeviceType(host, serial, dev);
+	if (devType !== null && HOB_DEVICE_TYPES.has(devType)) {
+		await completeCommand(
+			host,
+			id,
+			command,
+			`${shortSerial(serial)} is a hob - hobs are never switched remotely`,
+			0x11,
 		);
 		return;
 	}

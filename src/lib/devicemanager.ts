@@ -538,15 +538,16 @@ export const ANGEBOT_JE_STATUS: Record<number, string[]> = {
 };
 
 export const PROGRAMM_ARTEN = new Set([
-	1, 2, 7, 8, 12, 13, 14, 15, 16, 24, 27, 31, 45,
+	1, 2, 7, 8, 12, 13, 15, 16, 24, 31, 45, 73,
 ]);
 export const PROGRAMMWAHL_ARTEN = new Set([
-	1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 23, 24, 25, 27, 31, 45,
-	67, 73,
+	1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 15, 16, 17, 23, 24, 25, 31, 45, 67, 73,
 ]);
 export const PAUSE_ARTEN = new Set([1, 2, 24]);
-export const OHNE_SCHALTEN = new Set([18, 19, 20, 21, 25, 32, 33, 34]);
-export const LICHT_ARTEN = new Set([12, 13, 15, 16, 18, 23, 27, 31, 45, 67]);
+export const OHNE_SCHALTEN = new Set([
+	14, 18, 19, 20, 21, 25, 27, 28, 32, 33, 34, 68, 74,
+]);
+export const LICHT_ARTEN = new Set([12, 13, 15, 16, 18, 31, 45, 67, 73]);
 
 export function artKann(
 	befehl: string,
@@ -712,15 +713,11 @@ export function tooltip(
 	switch (befehl) {
 		case 'lightOn':
 			return TEXTE[
-				deviceType === 18 || deviceType === 23
-					? 'tipLightOnHood'
-					: 'tipLightOnOven'
+				deviceType === 18 ? 'tipLightOnHood' : 'tipLightOnOven'
 			];
 		case 'lightOff':
 			return TEXTE[
-				deviceType === 18 || deviceType === 23
-					? 'tipLightOffHood'
-					: 'tipLightOffOven'
+				deviceType === 18 ? 'tipLightOffHood' : 'tipLightOffOven'
 			];
 		default: {
 			const key =

@@ -2922,5 +2922,126 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			expect(calls).to.equal(2);
 			expect(dev.contextRejections).to.equal(1);
 		});
+
+		it('should hard-block all control.* commands for hobs (14/27/28/74) including info.deviceType fallback', async () => {
+			const { artKann, tooltip } = require('../build/lib/devicemanager');
+			const { HOB_DEVICE_TYPES } = require('../build/lib/commands');
+
+			expect(Array.from(HOB_DEVICE_TYPES)).to.have.members([
+				14, 27, 28, 74,
+			]);
+
+			for (const hobType of [14, 27, 28, 74]) {
+				for (const cmd of [
+					'powerOn',
+					'powerOff',
+					'start',
+					'stop',
+					'selectProgram',
+					'lightOn',
+					'lightOff',
+				]) {
+					expect(artKann(cmd, hobType), `hob ${hobType} ${cmd}`).to.be
+						.false;
+				}
+			}
+			expect(artKann('lightOn', 23)).to.be.false;
+			expect(artKann('powerOff', 68)).to.be.false;
+			expect(tooltip('lightOn', 18).de).to.include('Haube');
+			expect(tooltip('lightOn', 23).de).to.not.include('Haube');
+
+			for (const hobType of [14, 27, 28, 74]) {
+				let apiCalled = false;
+				const writes = [];
+				const host = {
+					allowControl: true,
+					log: { info: () => {}, warn: () => {}, debug: () => {} },
+					getStatesAsync: async () => ({}),
+					getStateAsync: async () => null,
+					setStateAsync: async (id, state) => {
+						writes.push({ id, state });
+					},
+					waitMs: async () => {},
+					findDeviceBySerial: () => ({
+						ip: '192.168.1.50',
+						route: '0',
+						deviceType: hobType,
+						api: {
+							sendActionStatus: async () => {
+								apiCalled = true;
+								return 204;
+							},
+						},
+					}),
+					triggerImmediatePoll: () => {},
+				};
+
+				for (const cmd of [
+					'powerOn',
+					'powerOff',
+					'start',
+					'stop',
+					'lightOn',
+				]) {
+					await handleControlStateChange(
+						host,
+						`miele-unbound.0.000123456789.control.${cmd}`,
+						{ val: true, ack: false },
+					);
+				}
+				await handleControlStateChange(
+					host,
+					'miele-unbound.0.000123456789.control.programId',
+					{ val: 201, ack: false },
+				);
+
+				expect(apiCalled, `api called for hob ${hobType}`).to.be.false;
+				expect(writes).to.have.lengthOf(6);
+				for (const w of writes) {
+					expect(w.state.ack).to.equal(true);
+					expect(w.state.q).to.equal(0x11);
+					expect(w.state.c).to.include(
+						'hobs are never switched remotely',
+					);
+				}
+			}
+
+			// Fallback via info.deviceType when dev.deviceType is missing
+			let fallbackApiCalled = false;
+			const fallbackWrites = [];
+			const fallbackHost = {
+				allowControl: true,
+				log: { info: () => {}, warn: () => {}, debug: () => {} },
+				getStatesAsync: async () => ({}),
+				getStateAsync: async (id) =>
+					id === '000123456789.info.deviceType'
+						? { val: 27, ack: true }
+						: null,
+				setStateAsync: async (id, state) => {
+					fallbackWrites.push({ id, state });
+				},
+				waitMs: async () => {},
+				findDeviceBySerial: () => ({
+					ip: '192.168.1.50',
+					route: '0',
+					api: {
+						sendActionStatus: async () => {
+							fallbackApiCalled = true;
+							return 204;
+						},
+					},
+				}),
+				triggerImmediatePoll: () => {},
+			};
+
+			await handleControlStateChange(
+				fallbackHost,
+				'miele-unbound.0.000123456789.control.start',
+				{ val: true, ack: false },
+			);
+			expect(fallbackApiCalled).to.be.false;
+			expect(fallbackWrites).to.have.lengthOf(1);
+			expect(fallbackWrites[0].state.q).to.equal(0x11);
+		});
 	});
 });

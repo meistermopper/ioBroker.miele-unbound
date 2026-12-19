@@ -37,7 +37,15 @@ export const DEVICE_CATEGORIES: Record<number, { en: string; de: string }> = {
 		en: 'Wine Cabinet Freezer Combination',
 		de: 'Weinschrank-Gefrierkombination',
 	},
+	73: { en: 'Steam Oven', de: 'Dampfgarer' },
+	74: { en: 'Hob with Hood', de: 'Kochfeld mit Dunstabzug' },
 };
+
+/**
+ * Hob device types (14 highlight, 27 induction, 28 gas, 74 induction with hood).
+ * Hobs are never switched remotely for safety reasons.
+ */
+export const HOB_DEVICE_TYPES = new Set([14, 27, 28, 74]);
 
 export const STATUS_MAP: Record<number, { en: string; de: string }> = {
 	1: { en: 'Off', de: 'Aus' },

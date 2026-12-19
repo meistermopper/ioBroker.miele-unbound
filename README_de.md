@@ -136,6 +136,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- Alle control.*-Befehle für Kochfelder (14/27/28/74) hart gesperrt und Geräte-Sets korrigiert
 - nogit-Flag in io-package.json und Installationshinweis in README ergänzt
 - @iobroker/dev-server auf 0.9.2 aktualisiert und patch-ps-tree-Workaround entfernt
 - macos-latest CI-Runner temporär deaktiviert (linux/win32)

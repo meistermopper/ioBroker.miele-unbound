@@ -135,6 +135,7 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ## Changelog
 ### **WORK IN PROGRESS**
+- Block all remote control.* commands for hobs (14/27/28/74) and fix device capability sets
 - Set nogit flag in io-package.json and note non-GitHub install in README
 - Update @iobroker/dev-server to 0.9.2 and remove obsolete patch-ps-tree workaround
 - Temporarily disable macos-latest CI runner (linux/win32)
