@@ -31,7 +31,7 @@ exakte Datenpunkte für über 30 Geräteklassen.
 ## Schnellstart & Einrichtung
 
 > [!IMPORTANT]
-> Dieser Adapter kann nicht direkt über GitHub installiert werden. Bitte installiere ihn über die offiziellen ioBroker-Repositories (Stable / Latest) oder npm.
+> Dieser Adapter ist eine reine Testumgebung zur Erforschung der lokalen Miele-Welt und aktuell **nicht** für die offiziellen ioBroker-Repositories (Latest / Stable) geplant. Er wird vom Autor produktiv genutzt – andere können ihn gerne über npm (`iobroker.miele-unbound`) testen sowie [Issues](https://github.com/meistermopper/ioBroker.miele-unbound/issues) und [Pull Requests](https://github.com/meistermopper/ioBroker.miele-unbound/pulls) erstellen. Eine Direktinstallation von GitHub wird nicht unterstützt, da der TypeScript-Code erst für npm-Releases kompiliert wird.
 
 1. Adapter installieren und eine Instanz anlegen.
 2. Im Reiter **Anmeldung & Pairing** das Land wählen und der folgenden Schritt-für-Schritt-Anleitung folgen.
@@ -136,6 +136,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- Projektstatus (Testumgebung, kein Latest/Stable geplant) und npm-Hinweis in README präzisiert
 
 ### 1.10.2 (2026-12-19)
 - Alle control.*-Befehle für Kochfelder (14/27/28/74) hart gesperrt und Geräte-Sets korrigiert

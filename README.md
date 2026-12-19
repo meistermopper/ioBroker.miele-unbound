@@ -31,7 +31,7 @@ definitions for over 30 appliance classes.
 ## Quick Start & Setup Guide
 
 > [!IMPORTANT]
-> This adapter cannot be installed directly from GitHub. Please install it via the official ioBroker repositories (Stable / Latest) or npm.
+> This adapter is a personal testing environment for exploring local Miele@Home appliances and is currently **not** planned for the official ioBroker repositories (Latest / Stable). The author uses it in production — everyone is welcome to test it via npm (`iobroker.miele-unbound`) and open [Issues](https://github.com/meistermopper/ioBroker.miele-unbound/issues) or [Pull Requests](https://github.com/meistermopper/ioBroker.miele-unbound/pulls). Direct installation from GitHub is not supported because TypeScript sources are compiled for npm releases.
 
 1. Install the adapter and create an instance.
 2. In the **Login & Pairing** tab, select your country and follow the step-by-step login below.
@@ -134,6 +134,9 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
+### **WORK IN PROGRESS**
+- Clarify project status and npm installation notice in README files
+
 ### 1.10.2 (2026-12-19)
 - Block all remote control.* commands for hobs (14/27/28/74) and fix device capability sets
 - Set nogit flag in io-package.json and note non-GitHub install in README
