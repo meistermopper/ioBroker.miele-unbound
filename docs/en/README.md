@@ -31,7 +31,7 @@ definitions for over 30 appliance classes.
 ## Quick Start & Setup Guide
 
 > [!IMPORTANT]
-> This adapter is a personal testing environment for exploring local Miele@Home appliances and is currently **not** planned for the official ioBroker repositories (Latest / Stable). The author uses it in production — everyone is welcome to test it via npm (`iobroker.miele-unbound`) and open [Issues](https://github.com/meistermopper/ioBroker.miele-unbound/issues) or [Pull Requests](https://github.com/meistermopper/ioBroker.miele-unbound/pulls). Direct installation from GitHub is not supported because TypeScript sources are compiled for npm releases.
+> This adapter is a personal testing environment for exploring local Miele@Home appliances and is currently **not** planned for the official ioBroker repositories (Latest / Stable). The author uses it in production — everyone is welcome to test it via npm (`iob url iobroker.miele-unbound`, or append a specific version like `@1.2.3`) and open [Issues](https://github.com/meistermopper/ioBroker.miele-unbound/issues) or [Pull Requests](https://github.com/meistermopper/ioBroker.miele-unbound/pulls). Direct installation from the GitHub URL is not supported because the TypeScript sources are only compiled for npm releases.
 
 1. Install the adapter and create an instance.
 2. In the **Login & Pairing** tab, select your country and follow the step-by-step login below.

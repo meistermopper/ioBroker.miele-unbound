@@ -31,7 +31,7 @@ exakte Datenpunkte für über 30 Geräteklassen.
 ## Schnellstart & Einrichtung
 
 > [!IMPORTANT]
-> Dieser Adapter ist eine reine Testumgebung zur Erforschung der lokalen Miele-Welt und aktuell **nicht** für die offiziellen ioBroker-Repositories (Latest / Stable) geplant. Er wird vom Autor produktiv genutzt – andere können ihn gerne über npm (`iobroker.miele-unbound`) testen sowie [Issues](https://github.com/meistermopper/ioBroker.miele-unbound/issues) und [Pull Requests](https://github.com/meistermopper/ioBroker.miele-unbound/pulls) erstellen. Eine Direktinstallation von GitHub wird nicht unterstützt, da der TypeScript-Code erst für npm-Releases kompiliert wird.
+> Dieser Adapter ist eine reine Testumgebung zur Erforschung der lokalen Miele-Welt und aktuell **nicht** für die offiziellen ioBroker-Repositories (Latest / Stable) geplant. Er wird vom Autor produktiv genutzt – andere können ihn gerne über npm (`iob url iobroker.miele-unbound`, oder mit bestimmter Version wie `@1.2.3`) testen sowie [Issues](https://github.com/meistermopper/ioBroker.miele-unbound/issues) und [Pull Requests](https://github.com/meistermopper/ioBroker.miele-unbound/pulls) erstellen. Eine Direktinstallation über die GitHub-URL wird nicht unterstützt, da der TypeScript-Code erst für npm-Releases kompiliert wird.
 
 1. Adapter installieren und eine Instanz anlegen.
 2. Im Reiter **Anmeldung & Pairing** das Land wählen und der folgenden Schritt-für-Schritt-Anleitung folgen.
