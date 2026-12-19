@@ -136,6 +136,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+
+### 1.10.2 (2026-12-19)
 - Alle control.*-Befehle für Kochfelder (14/27/28/74) hart gesperrt und Geräte-Sets korrigiert
 - nogit-Flag in io-package.json und Installationshinweis in README ergänzt
 - @iobroker/dev-server auf 0.9.2 aktualisiert und patch-ps-tree-Workaround entfernt
@@ -156,13 +158,6 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 
 ### 1.9.1 (2026-12-04)
 - Eingefrorene Restzeit nach der Uhr hochrechnen (state.remainingEstimated & ≈-Hinweis)
-
-### 1.9.0 (2026-12-04)
-- info.localControl aus WLAN-Modultyp (EK057 vs. EK057S) abgeleitet
-- HTTP 404 bei Befehlen als read-only EK057-Modul statt MobileStart gemeldet
-- Spülprogramm 217 ("Normal") ergänzt und Seriennummern aus TechType-Logs entfernt
-- Kompaktes /State-Debug-Log bei Änderung und US-Konto-Hinweis in README ergänzt
-- Dependency-Overrides für Dependabot-Sicherheitswarnungen ergänzt
 
 [Ältere Einträge](CHANGELOG_OLD.md)
 

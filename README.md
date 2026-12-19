@@ -134,7 +134,7 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 1.10.2 (2026-12-19)
 - Block all remote control.* commands for hobs (14/27/28/74) and fix device capability sets
 - Set nogit flag in io-package.json and note non-GitHub install in README
 - Update @iobroker/dev-server to 0.9.2 and remove obsolete patch-ps-tree workaround
@@ -155,13 +155,6 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ### 1.9.1 (2026-12-04)
 - Estimate frozen remaining time from clock (state.remainingEstimated) with ≈ card hint
-
-### 1.9.0 (2026-12-04)
-- Add info.localControl derived from WiFi module type (EK057 vs. EK057S)
-- Clarify HTTP 404 control rejection as read-only EK057 module instead of MobileStart
-- Add dishwasher program 217 ("Normal") and sanitize serial numbers in TechType logs
-- Log compact raw /State on change in debug mode and document US account login
-- Add dependency overrides for Dependabot security alerts
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

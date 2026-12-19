@@ -1,4 +1,11 @@
 # Older changes
+## 1.9.0 (2026-12-04)
+- Add info.localControl derived from WiFi module type (EK057 vs. EK057S)
+- Clarify HTTP 404 control rejection as read-only EK057 module instead of MobileStart
+- Add dishwasher program 217 ("Normal") and sanitize serial numbers in TechType logs
+- Log compact raw /State on change in debug mode and document US account login
+- Add dependency overrides for Dependabot security alerts
+
 ## 1.8.0 (2026-11-29)
 - Support state.fullRemoteControl and state.smartGrid from RemoteEnable
 - Fix MobileStart evaluation to check index 2 (index 1 is smartGrid)

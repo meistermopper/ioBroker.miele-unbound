@@ -1,9 +1,22 @@
 {
 	"common": {
 		"name": "miele-unbound",
-		"version": "1.10.1",
+		"version": "1.10.2",
 		"nogit": true,
 		"news": {
+			"1.10.2": {
+				"en": "Block all remote control.* commands for hobs (14/27/28/74) and fix device capability sets\nSet nogit flag in io-package.json and note non-GitHub install in README\nUpdate @iobroker/dev-server to 0.9.2 and remove obsolete patch-ps-tree workaround\nTemporarily disable macos-latest CI runner (linux/win32)",
+				"de": "Alle Fernsteuerungen* Befehle für Herde (14/27/28/74) und Gerätefunktionen sperren\nNogit in io-package.json setzen und Non-Github-Install in README\n@iobroker /dev-server auf 0.9.2 aktualisieren und veralteten Patch-PS-Tree entfernen\nVorübergehend macos CI-Runner deaktivieren (linux/win32)",
+				"ru": "Заблокируйте все команды пульта дистанционного управления* для варочных панелей (14/27/28/74) и исправьте наборы функций устройства\nУстановите флаг nogit в io-package.json и обратите внимание на установку без GitHub в README\nОбновите @iobroker /dev-server до версии 0.9.2 и удалите устаревший обходной путь patch-ps-tree\nВременно отключите последнюю версию программы запуска CI для macos (linux/win32)",
+				"pt": "Bloqueie todos os comandos do controle remoto.* para fogões (14/27/28/74) e fixe as funções\nDefina nogit em io-package.json e instale fora do GitHub no README\nAtualize @iobroker /dev-server para 0.9.2 e remova a solução patch-ps-tree\nDesative temporariamente o último CI Runner (linux/win32)",
+				"nl": "Blokkeer alle afstandsbedieningen* voor kookplaten (14/27/28/74) en repareer de capaciteitssets van het apparaat\nZet de vlag nogit in io-package.json en noteer een niet-GitHub-installatie in README\nUpdate @iobroker /dev-server naar 0.9.2 en verwijder de verouderde oplossing voor patch-ps-tree\nSchakel de nieuwste CI runner van macOS tijdelijk uit (linux/win32)",
+				"fr": "Bloquez toutes les télécommandes* commandes pour les plaques de cuisson (14/27/28/74) et fixez les capacités\nDéfinissez nogit dans io-package.json et notez l'install hors GitHub dans README\nPassez à la 0.9.2 de @iobroker /dev-server et supprimez la solution obsolète Patch-PS-Tree\nDésactivez temporairement Macos-Latest CI Runner (Linux/Win32)",
+				"it": "Blocca tutti i telecomandi.* per i piani cottura (14/27/28/74) e fissa i set\nImposta nogit in io-package.json e nota installazione non GitHub in README\nAggiorna @iobroker /dev-server a 0.9.2 e rimuovi la patch-ps-tree obsoleta\nDisabiliti temporaneamente macOS CI Runner (linux/win32)",
+				"es": "Bloquear todo el control remoto.* Comandos para placas (27/28/74) y conjuntos de capacidades de dispositivos fijos\nPuse nogit en io-package.json y anote instalación que no sea de GitHub en README\nActualice @iobroker /dev-server a 0.9.2 y elimine la obsoleta solución patch-ps-tree\nDesactivar temporalmente el último CI Runner de macOS (linux/win32)",
+				"pl": "Zablokuj wszystkie polecenia zdalnego sterowania.* dla płyt grzejnych (14/27/28/74) i naprawiaj zestawy możliwości urządzeń\nUstaw flagę nogit w io-package.json i zanotuj instalację innej niż GitHub w README\nZaktualizuj @iobroker /dev-server do 0.9.2 i usuń przestarzałe obejście patch-ps-tree\nTymczasowo wyłącz najnowszy program CI programu macos (linux/win32)",
+				"uk": "Блокування всіх пультів дистанційного керування* команд для варильних панелей (14/27/28/74) і виправлення наборів можливостей пристрою\nВстановіть прапор nogit в io-package.json та зверніть увагу на встановлення не GitHub у README\nОновіть @iobroker /dev-server до 0.9.2 та видаліть застарілий варіант виправлення ps-tree\nТимчасово вимкніть мако-останній запуск CI (linux/win32)",
+				"zh-cn": "屏蔽所有远程控制。* 针对炉灶 (14/27/28/74) 和修复设备功能设置的命令\n在 io-package.json 中设置 nogit 标志，在 README 中注意非 GitHub 的安装\n将 @iobroker /dev-server 更新到 0.9.2 并删除过时的补丁 patch-ps-tree 解决方法\n暂时禁用 macos-latest CI 运行器 (linux/win32)"
+			},
 			"1.10.1": {
 				"en": "Add phases 525 (hygiene drying), 11052 (paused), 11053 (cancelled) in all 11 languages\nLog unknown programme phases once per appliance and redact full serial numbers in logs\nHarden polling, state processing, API timeouts, and shutdown lifecycle\nExtract admin message, time server, command, and device context handlers from main module\nPrevent duplicate older-changelog links during release rotation in manage-changelogs.js",
 				"de": "Füge die Phasen 525 (Trocknung), 11052 (Pause), 11053 (abgesagt) in allen 11 Sprachen hinzu\nUnbekannte Programmphasen einmal pro Gerät protokollieren\nAbrufen, Statusverarbeitung, API-Timeouts und Shutdown-Lifecycle\nExtrahieren Sie Admin-Meldung, Zeitserver, Befehl und Gerät aus dem Hauptmodul\nDoppelte ältere Changelog-Links beim Release-Wechsel in manage-changelogs.js verhindern",
@@ -81,19 +94,6 @@
 				"pl": "Wsparcie State.fullRemoteControl i State.SmartGrid z RemoteEnable\nNapraw ocenę MobileStart, aby sprawdzić indeks 2 (indeks 1 to SmartGrid)\nPrzechowywać urządzenia w aktywnym głosowaniu przez 5 minut po włączeniu (status 2)\nPopraw niemiecką etykietę programu 50 do „Dunkles” i polskiej pisowni „Expres”\nZastąp Bump node-forge do ^1.4.3, aby rozwiązać alerty bezpieczeństwa Dependabot\nZaktualizuj @iobroker /testing do ^6.3.4",
 				"uk": "Підтримка стану.FullRemoteControl і State.SmartGrid з віддаленого включення\nВиправте оцінку MobileStart для перевірки індексу 2 (індекс 1 - SmartGrid)\nТримайте прилади в активному опитуванні протягом 5 хвилин після включення (стан 2)\nУточніть етикетку німецької програми 50 до «Dunkles» та польського правопису «Expres»\nЩоб усунути сповіщення про безпеку Dependabot, перейдіть до параметра Node-forge до параметра ^1.4.3\nОновіть @iobroker /тестування до ^6.3.4",
 				"zh-cn": "支持 RemoteEnable 中的 State.fullRemoteControl 和 State.Smart\n修复 MobileStart 评估以检查索引 2（索引 1 是 SmartGrid）\n开机后保持设备处于活跃轮询状态 5 分钟（状态 2）\n将德语 program 50 标签改为 “Dunkles”，波兰语 “Expres” 拼写优化\n将 node-forge 重写升级到 ^1.4.3 以解决 Dependabot 安全警报\n将 @iobroker /testing 更新到 ^6.3.4"
-			},
-			"1.7.4": {
-				"en": "Decrypt DOP2 response payloads with AES-CBC using X-Signature in readDop2\nReset context rejection counter on cycle start to prevent permanent lockouts",
-				"de": "DOP2-Antwortdaten mit AES-CBC mit X-Signature in ReadDOP2 entschlüsseln\nSetzt den Zähler für Kontextabweichungen zu Zyklusbeginn zurück",
-				"ru": "Расшифруйте полезные данные ответа DOP2 с помощью AES-CBC с помощью X-Signature в ReadDOP2\nСбросьте счетчик отклонения контекста при запуске цикла, чтобы предотвратить постоянные блокировки",
-				"pt": "Decodifique cargas de resposta DOP2 com AES-CBC usando X-Signature em ReadDOP2\nRedefina o contador de rejeição de contexto para evitar bloqueios permanentes",
-				"nl": "Decodeer DOP2-responslayloads met AES-CBC met behulp van X-Signature in ReadDoP2\nStel de contextafwijzingsteller opnieuw in bij het begin van de cyclus om permanente uitsluitingen te voorkomen",
-				"fr": "Déchiffrez les réponses DOP2 avec AES-CBC avec X-Signature et ReadDOP2\nRéinitialiser le compteur de contexte au début du cycle pour éviter les blocages permanents",
-				"it": "Decifra i payload di risposta DOP2 con AES-CBC usando X-Signature in ReadDo2\nReimposta il contatore contestuale a inizio ciclo per evitare blocchi permanenti",
-				"es": "Descifra las cargas de respuesta DOP2 con AES-CBC mediante X Signature en ReadDoP2\nRestablecer el contador de rechazos al iniciar el ciclo para evitar bloqueos permanentes",
-				"pl": "Odszyfruj ładunki odpowiedzi DOP2 za pomocą AES-CBC przy użyciu podpisu X w ReadDOP2\nZresetuj licznik odrzucenia kontekstu podczas rozpoczęcia cyklu, aby zapobiec trwałym blokadom",
-				"uk": "Розшифруйте корисні навантаження відповіді DOP2 за допомогою AES-CBC за допомогою X-Signature у ReadDOP2\nСкинути лічильник відхилення контексту при запуску циклу, щоб запобігти постійним блокуванням",
-				"zh-cn": "在 ReaddOP2 中使用 X-Signature 使用 AES-CBC 解密 DOP2 响应有效载荷\n循环启动时重置上下文拒绝计数器以防止永久封锁"
 			}
 		},
 		"titleLang": {
