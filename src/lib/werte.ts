@@ -33,11 +33,7 @@ export const SPRACHEN = [
 export type SupportedLanguage = (typeof SPRACHEN)[number];
 
 export type WertArt =
-	| 'status'
-	| 'programType'
-	| 'dryingStep'
-	| 'phase'
-	| 'program';
+	'status' | 'programType' | 'dryingStep' | 'phase' | 'program';
 
 export const ARTEN: Record<WertArt, (dt: number | null) => string | undefined> =
 	{
