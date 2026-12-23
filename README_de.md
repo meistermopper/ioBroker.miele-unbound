@@ -137,6 +137,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 
 ### **WORK IN PROGRESS**
 - Projektstatus (Testumgebung, kein Latest/Stable geplant) und npm-Hinweis in README präzisiert
+- domutils-Override (^4.1.0) für Dependabot-Sicherheitswarnungen ergänzt
 
 ### 1.10.2 (2026-12-19)
 - Alle control.*-Befehle für Kochfelder (14/27/28/74) hart gesperrt und Geräte-Sets korrigiert

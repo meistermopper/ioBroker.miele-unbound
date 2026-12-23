@@ -136,6 +136,7 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 ## Changelog
 ### **WORK IN PROGRESS**
 - Clarify project status and npm installation notice in README files
+- Add domutils override (^4.1.0) to resolve Dependabot security alerts
 
 ### 1.10.2 (2026-12-19)
 - Block all remote control.* commands for hobs (14/27/28/74) and fix device capability sets
