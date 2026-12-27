@@ -4,10 +4,15 @@ import * as utils from '@iobroker/adapter-core';
 import { type BackupData, MieleBackup } from './backup.js';
 import {
 	buildAuthorizeUrl,
+	compareGroupId,
+	determineHousehold,
 	exchangeCode,
-	fetchGroupKey,
+	fetchAllHouseholds,
+	formatHouseholdLogLines,
+	formatLoginResultMessage,
 	type OAuthChallenge,
 	parseRedirectUrl,
+	type ReportedHousehold,
 } from './cloud.js';
 import { MieleDiscovery } from './discovery.js';
 import type { AdapterConfig } from './types.js';
@@ -124,7 +129,58 @@ export async function handleAdminMessage(
 
 				const code = parseRedirectUrl(redirectUrl, challenge.state);
 				const tokenRes = await exchangeCode(challenge, code);
-				const keyRes = await fetchGroupKey(tokenRes.access_token);
+
+				// Discover LAN-announced household group IDs (ignoring own push listener port)
+				const pushPort = ctx.cfg.pushPort || 18082;
+				let networkGroups: string[] = [];
+				try {
+					const found = await MieleDiscovery.discover(
+						2500,
+						undefined,
+						{
+							setTimeout: (fn, ms) => ctx.setTimeout(fn, ms),
+							clearTimeout: (id) => ctx.clearTimeout(id),
+						},
+						ctx.abortSignal,
+					);
+					networkGroups = found
+						.filter(
+							(d) => d.port !== pushPort && Boolean(d.groupId),
+						)
+						.map((d) => String(d.groupId));
+				} catch {
+					// Ignore mDNS failure (e.g. Docker bridge network)
+				}
+
+				let allRes: Awaited<ReturnType<typeof fetchAllHouseholds>>;
+				try {
+					allRes = await fetchAllHouseholds(tokenRes.access_token);
+				} catch (err) {
+					const reported = (
+						err as Error & { reported?: ReportedHousehold[] }
+					).reported;
+					if (Array.isArray(reported) && reported.length > 0) {
+						for (const line of formatHouseholdLogLines(
+							reported,
+							networkGroups,
+						)) {
+							ctx.log.info(`Login: ${line}`);
+						}
+					}
+					throw err;
+				}
+
+				for (const line of formatHouseholdLogLines(
+					allRes.reported,
+					networkGroups,
+				)) {
+					ctx.log.info(`Login: ${line}`);
+				}
+				for (const failMsg of allRes.failedServers) {
+					ctx.log.warn(
+						`Login: secondary Miele server failed: ${failMsg}`,
+					);
+				}
 
 				try {
 					const p = getChallengeFilePath(ctx.namespace);
@@ -135,30 +191,69 @@ export async function handleAdminMessage(
 					// Ignore file remove failure
 				}
 
-				await ctx.updateConfig({
-					groupId: keyRes.groupId,
-					groupKey: keyRes.groupKey,
-					manualGroupId: keyRes.groupId,
-					manualGroupKey: keyRes.groupKey,
-				});
-
-				ctx.onCredentialsUpdated(keyRes.groupId, keyRes.groupKey);
-
-				ctx.log.info(
-					`Successfully retrieved and stored GroupID for household (${keyRes.devices.length} appliances)`,
+				const { household: keyRes, matches } = determineHousehold(
+					allRes.households,
+					networkGroups,
 				);
-				respond({
-					success: true,
-					groupId: keyRes.groupId,
-					deviceCount: keyRes.devices.length,
-					result: `GroupID: ${keyRes.groupId}\nGroupKey successfully retrieved and stored! (${keyRes.devices.length} appliances found).`,
-					toast: `GroupKey retrieved successfully! (${keyRes.devices.length} appliances found)`,
-					native: {
+
+				const existingGroupId = (
+					ctx.cfg.manualGroupId ||
+					ctx.cfg.groupId ||
+					''
+				).trim();
+				const existingGroupKey = (
+					ctx.cfg.manualGroupKey ||
+					ctx.cfg.groupKey ||
+					''
+				).trim();
+				const existingFits =
+					Boolean(existingGroupId && existingGroupKey) &&
+					networkGroups.some(
+						(g) => compareGroupId(g, existingGroupId) === 'match',
+					);
+				const keptExisting = matches === false && existingFits;
+
+				if (!keptExisting) {
+					await ctx.updateConfig({
 						groupId: keyRes.groupId,
 						groupKey: keyRes.groupKey,
 						manualGroupId: keyRes.groupId,
 						manualGroupKey: keyRes.groupKey,
-					},
+					});
+					ctx.onCredentialsUpdated(keyRes.groupId, keyRes.groupKey);
+				}
+
+				const summary = formatLoginResultMessage({
+					deviceCount: keyRes.devices.length,
+					householdCount: allRes.households.length,
+					matches,
+					networkDeviceCount: networkGroups.length,
+					serverFailed: allRes.failedServers.length > 0,
+					keptExisting,
+				});
+
+				if (matches === false) {
+					ctx.log.warn(`Login: ${summary}`);
+				} else {
+					ctx.log.info(`Login: ${summary}`);
+				}
+
+				respond({
+					success: true,
+					groupId: keptExisting ? existingGroupId : keyRes.groupId,
+					deviceCount: keyRes.devices.length,
+					result: summary,
+					toast: summary,
+					...(keptExisting
+						? {}
+						: {
+								native: {
+									groupId: keyRes.groupId,
+									groupKey: keyRes.groupKey,
+									manualGroupId: keyRes.groupId,
+									manualGroupKey: keyRes.groupKey,
+								},
+							}),
 				});
 				break;
 			}

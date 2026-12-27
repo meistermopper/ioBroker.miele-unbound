@@ -135,6 +135,8 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ## Changelog
 ### **WORK IN PROGRESS**
+- Query both Miele servers (EU/AS) during login, match LAN appliances, and explain 403/404
+- Refine washer program 123 label to Dark garments / Denim (dark_jeans)
 - Clarify project status and npm installation notice in README files
 - Add domutils override (^4.1.0) to resolve Dependabot security alerts
 

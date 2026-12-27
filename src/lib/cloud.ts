@@ -200,10 +200,153 @@ export async function exchangeCode(
 	return { access_token: tok.access_token };
 }
 
-export async function fetchGroupKey(
+export interface HouseholdEntry {
+	groupId: string;
+	groupKey: string;
+	devices: unknown[];
+	region: string;
+}
+
+export interface ReportedHousehold {
+	groupId: string;
+	deviceCount: number;
+	hasKey: boolean;
+	region: string;
+}
+
+export interface AllHouseholdsResult {
+	households: HouseholdEntry[];
+	reported: ReportedHousehold[];
+	failedServers: string[];
+}
+
+export type GroupMatchResult = 'match' | 'other' | 'missing';
+
+export function compareGroupId(
+	announced: string | null | undefined,
+	configured: string | null | undefined,
+): GroupMatchResult {
+	const a = String(announced || '').trim();
+	if (!a) {
+		return 'missing';
+	}
+	return a.toUpperCase() ===
+		String(configured || '')
+			.trim()
+			.toUpperCase()
+		? 'match'
+		: 'other';
+}
+
+export function explainAuthRejection(
+	status: number | undefined,
+	groupMatch?: GroupMatchResult,
+): string | null {
+	if (status === 403) {
+		return (
+			'HTTP 403 - the appliance knows the GroupID but not the GroupKey. ' +
+			"Please sign in again on the 'Login & Pairing' tab with the account the appliance is paired with. " +
+			'If that does not help, the internal clock of its Wi-Fi module may be wrong: disconnect the appliance ' +
+			'from the power supply for a minute and give it a few minutes afterwards.'
+		);
+	}
+	if (status !== 404) {
+		return null;
+	}
+	const head =
+		'HTTP 404 - this usually means that the appliance does not know the GroupID from the settings. ';
+	if (groupMatch === 'other') {
+		return (
+			`${head}It announces a different household: please sign in again on the 'Login & Pairing' tab with the Miele ` +
+			'account the appliance is paired with - the result there says whether the household matches.'
+		);
+	}
+	if (groupMatch === 'match') {
+		return (
+			`${head}It does announce the same household, though: please disconnect it from the power supply ` +
+			'for a minute and, if that does not help, set up its Wi-Fi connection again in the Miele app.'
+		);
+	}
+	if (groupMatch === 'missing') {
+		return (
+			`${head}It announces no household at all: please check in the Miele app that it is fully set up ` +
+			'and online, then sign in again.'
+		);
+	}
+	return (
+		`${head}Please check in the Miele app that it belongs to the same account and household, ` +
+		'then sign in again.'
+	);
+}
+
+export function formatHouseholdLogLines(
+	reported: ReportedHousehold[],
+	networkGroups: Array<string | undefined>,
+): string[] {
+	const validNet = networkGroups
+		.map((g) => String(g || '').trim())
+		.filter(Boolean);
+	return reported.map((h, i) => {
+		const hits = validNet.filter(
+			(g) => compareGroupId(g, h.groupId) === 'match',
+		).length;
+		const comparison = validNet.length
+			? `announced by ${hits} of ${validNet.length} appliance(s) in your network`
+			: 'no appliance found in your network to compare with';
+		const server = String(h.region).toUpperCase() === 'AS' ? 'AS' : 'EU';
+		return (
+			`household ${i + 1} of ${reported.length}: server ${server}, ${h.deviceCount} device(s), ` +
+			`${h.hasKey ? 'with' : 'WITHOUT'} GroupKey, ${comparison}`
+		);
+	});
+}
+
+export function formatLoginResultMessage(opts: {
+	deviceCount: number;
+	householdCount: number;
+	matches: boolean | null;
+	networkDeviceCount: number;
+	serverFailed: boolean;
+	keptExisting: boolean;
+}): string {
+	const {
+		deviceCount,
+		householdCount,
+		matches,
+		networkDeviceCount,
+		serverFailed,
+		keptExisting,
+	} = opts;
+	if (matches === false) {
+		const head =
+			householdCount === 1
+				? 'The only household in this Miele account does not match'
+				: `None of the ${householdCount} households in this Miele account matches`;
+		const advice = serverFailed
+			? 'One of the two Miele servers did not answer, so a household may be missing: please repeat the login later before changing anything on the appliances.'
+			: 'What to do: 1. If you have another Miele account, sign in with that one. 2. Otherwise set up the appliances again in the Miele app and repeat this login.';
+		const saved = keptExisting
+			? 'Nothing was saved: the GroupKey already stored fits your appliances.'
+			: 'The GroupKey was saved, but these appliances will refuse it.';
+		return `${head} the ${networkDeviceCount} appliance(s) found in your network. ${advice} ${saved}`;
+	}
+	const choice =
+		householdCount > 1
+			? ` (1 of ${householdCount} households in this account)`
+			: '';
+	const base = `${deviceCount} device(s) found in household${choice}. GroupKey saved.`;
+	if (householdCount === 1) {
+		return base;
+	}
+	return matches
+		? `${base} It matches the appliances in your network.`
+		: `${base} No appliance was found in your network to compare with - if your appliances refuse requests (HTTP 404), it is the wrong household.`;
+}
+
+export async function fetchHouseholds(
 	accessToken: string,
 	region = 'EU',
-): Promise<GroupKeyResult> {
+): Promise<Array<{ groupId: string; groupKey: string; devices: unknown[] }>> {
 	const host =
 		REST_HOST_BY_REGION[String(region).toUpperCase()] ||
 		REST_HOST_BY_REGION.EU;
@@ -230,10 +373,124 @@ export async function fetchGroupKey(
 
 	const groups = JSON.parse(res.body);
 	if (!Array.isArray(groups) || !groups.length) {
-		throw new Error('No household groups returned for account');
+		throw Object.assign(
+			new Error('No household groups returned for account'),
+			{ empty: true },
+		);
 	}
 
-	const g = groups[0];
+	return groups.map(
+		(g: { groupId?: string; groupKey?: string; devices?: unknown[] }) => ({
+			groupId: String(g.groupId || ''),
+			groupKey: String(g.groupKey || ''),
+			devices: Array.isArray(g.devices) ? g.devices : [],
+		}),
+	);
+}
+
+/**
+ * Fetches households from both Miele servers (EU and AS) in parallel,
+ * deduplicating valid entries while recording all reported entries for diagnostics.
+ */
+export async function fetchAllHouseholds(
+	accessToken: string,
+	region = 'EU',
+	fetcher: typeof fetchHouseholds = fetchHouseholds,
+): Promise<AllHouseholdsResult> {
+	const regions = [
+		region,
+		String(region).toUpperCase() === 'AS' ? 'EU' : 'AS',
+	];
+	const settled = await Promise.allSettled(
+		regions.map((r) => fetcher(accessToken, r)),
+	);
+	const households: HouseholdEntry[] = [];
+	const reported: ReportedHousehold[] = [];
+	const errors: Array<Error & { empty?: boolean }> = [];
+
+	settled.forEach((result, i) => {
+		if (result.status === 'rejected') {
+			errors.push(result.reason as Error & { empty?: boolean });
+			return;
+		}
+		for (const h of result.value) {
+			const normalizedId = String(h.groupId || '').toUpperCase();
+			reported.push({
+				groupId: normalizedId,
+				deviceCount: h.devices.length,
+				hasKey: Boolean(h.groupKey),
+				region: regions[i],
+			});
+			const duplicate = households.some(
+				(x) => x.groupId.toUpperCase() === normalizedId,
+			);
+			if (normalizedId && h.groupKey && !duplicate) {
+				households.push({ ...h, region: regions[i] });
+			}
+		}
+	});
+
+	const nonEmptyErrors = errors.filter((e) => !e.empty);
+	if (!households.length) {
+		const reason =
+			nonEmptyErrors[0] ||
+			errors[0] ||
+			new Error('No household with a GroupKey returned.');
+		throw Object.assign(reason, { reported });
+	}
+	return {
+		households,
+		reported,
+		failedServers: nonEmptyErrors.map((e) => e.message),
+	};
+}
+
+/**
+ * Picks the household matching the most LAN-announced mDNS group IDs.
+ */
+export function selectHousehold<
+	T extends { groupId: string; devices: unknown[] },
+>(households: T[], networkGroups: Array<string | undefined>): T {
+	const seen = networkGroups.map((g) => String(g || '').toUpperCase());
+	const hits = (h: T): number =>
+		seen.filter((g) => g === h.groupId.toUpperCase()).length;
+	return households.reduce((best, h) => (hits(h) > hits(best) ? h : best));
+}
+
+/**
+ * Chooses the best matching household and indicates whether it matches LAN appliances.
+ * Returns `matches: null` when no appliance in the LAN announced a group (e.g. Docker bridge).
+ */
+export function determineHousehold<
+	T extends { groupId: string; devices: unknown[] },
+>(
+	households: T[],
+	networkGroups: Array<string | undefined>,
+): { household: T; matches: boolean | null } {
+	const seen = networkGroups
+		.map((g) =>
+			String(g || '')
+				.trim()
+				.toUpperCase(),
+		)
+		.filter(Boolean);
+	const chosen = selectHousehold(households, seen);
+	if (seen.includes(chosen.groupId.toUpperCase())) {
+		return { household: chosen, matches: true };
+	}
+	return {
+		household:
+			households.find((h) => h.devices.length > 0) || households[0],
+		matches: seen.length ? false : null,
+	};
+}
+
+export async function fetchGroupKey(
+	accessToken: string,
+	region = 'EU',
+): Promise<GroupKeyResult> {
+	const { households } = await fetchAllHouseholds(accessToken, region);
+	const g = households.find((h) => h.devices.length > 0) || households[0];
 	return {
 		groupId: g.groupId,
 		groupKey: g.groupKey,

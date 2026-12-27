@@ -3044,4 +3044,114 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			expect(fallbackWrites[0].state.q).to.equal(0x11);
 		});
 	});
+
+	describe('Multi-Household EU/AS Login & Auth Rejection Diagnostics (Issue #36)', () => {
+		const {
+			compareGroupId,
+			determineHousehold,
+			explainAuthRejection,
+			fetchAllHouseholds,
+			formatHouseholdLogLines,
+			formatLoginResultMessage,
+		} = require('../build/lib/cloud');
+
+		it('should query both EU and AS servers, deduplicate households, and log entries without GroupKey', async () => {
+			const calls = [];
+			const mockFetcher = async (_token, region) => {
+				calls.push(region);
+				if (region === 'EU') {
+					return [
+						{ groupId: 'AAAA', groupKey: '', devices: [] },
+						{ groupId: 'BBBB', groupKey: 'keyB', devices: [{}] },
+					];
+				}
+				return [
+					{ groupId: 'bbbb', groupKey: 'keyB', devices: [{}] },
+					{ groupId: 'CCCC', groupKey: 'keyC', devices: [{}, {}] },
+				];
+			};
+
+			const res = await fetchAllHouseholds('tok', 'EU', mockFetcher);
+			expect(calls).to.deep.equal(['EU', 'AS']);
+			expect(res.households).to.have.lengthOf(2);
+			expect(res.households.map((h) => h.groupId)).to.deep.equal([
+				'BBBB',
+				'CCCC',
+			]);
+			expect(res.reported).to.have.lengthOf(4);
+			expect(res.failedServers).to.deep.equal([]);
+
+			const lines = formatHouseholdLogLines(res.reported, ['cccc']);
+			expect(lines).to.have.lengthOf(4);
+			expect(lines[0]).to.include('WITHOUT GroupKey');
+			expect(lines[3]).to.include('announced by 1 of 1 appliance(s)');
+			for (const line of lines) {
+				expect(line).to.not.include('AAAA');
+				expect(line).to.not.include('BBBB');
+				expect(line).to.not.include('CCCC');
+			}
+		});
+
+		it('should match household to LAN-announced groups and fall back to first household with devices', () => {
+			const households = [
+				{ groupId: 'EMPTY', groupKey: 'k0', devices: [], region: 'EU' },
+				{
+					groupId: 'HOME',
+					groupKey: 'k1',
+					devices: [{}],
+					region: 'EU',
+				},
+				{
+					groupId: 'CABIN',
+					groupKey: 'k2',
+					devices: [{}, {}],
+					region: 'AS',
+				},
+			];
+
+			const matched = determineHousehold(households, ['cabin', 'CABIN']);
+			expect(matched.matches).to.equal(true);
+			expect(matched.household.groupId).to.equal('CABIN');
+
+			const noLan = determineHousehold(households, []);
+			expect(noLan.matches).to.be.null;
+			expect(noLan.household.groupId).to.equal('HOME');
+
+			const mismatch = determineHousehold(households, ['OTHER']);
+			expect(mismatch.matches).to.equal(false);
+			expect(mismatch.household.groupId).to.equal('HOME');
+
+			const keptMsg = formatLoginResultMessage({
+				deviceCount: 1,
+				householdCount: 3,
+				matches: false,
+				networkDeviceCount: 1,
+				serverFailed: false,
+				keptExisting: true,
+			});
+			expect(keptMsg).to.include('Nothing was saved');
+		});
+
+		it('should explain HTTP 403/404 rejections clearly without leaking GroupIDs and map program 123 to dark_jeans', () => {
+			expect(compareGroupId('abc', 'ABC')).to.equal('match');
+			expect(compareGroupId('abc', 'DEF')).to.equal('other');
+			expect(compareGroupId('', 'ABC')).to.equal('missing');
+
+			expect(explainAuthRejection(403)).to.include('GroupKey');
+			expect(explainAuthRejection(404, 'other')).to.include(
+				'different household',
+			);
+			expect(explainAuthRejection(404, 'match')).to.include(
+				'same household',
+			);
+			expect(explainAuthRejection(500)).to.be.null;
+
+			expect(datenpunktText('program', 'de', 1, 123)).to.equal(
+				'Dunkles/Jeans',
+			);
+			expect(datenpunktText('program', 'pl', 1, 123)).to.equal(
+				'Ciemne/Jeans',
+			);
+		});
+	});
 });

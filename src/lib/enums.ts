@@ -303,7 +303,7 @@ export const TABLES: Record<string, Record<string, string>> = {
 		91: 'clean_machine',
 		95: 'down_duvets',
 		122: 'express_20',
-		123: 'denim',
+		123: 'dark_jeans',
 		129: 'down_filled_items',
 		133: 'cottons_eco',
 		146: 'quick_power_wash',

@@ -118,7 +118,7 @@ export const PROGRAMS: Record<
 		91: { en: 'Clean Machine', de: 'Maschine reinigen' },
 		95: { en: 'Down Duvets', de: 'Daunen' },
 		122: { en: 'Express 20', de: 'Express 20' },
-		123: { en: 'Denim', de: 'Jeans' },
+		123: { en: 'Dark garments / Denim', de: 'Dunkles/Jeans' },
 		129: { en: 'Down-filled Items', de: 'Daunen' },
 		133: { en: 'Cottons Eco', de: 'Baumwolle Eco' },
 		146: { en: 'QuickPowerWash', de: 'QuickPowerWash' },

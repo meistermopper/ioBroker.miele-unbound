@@ -136,6 +136,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- Login fragt EU+AS-Server ab, gleicht Haushalte mit LAN-Geräten ab und erklärt 403/404
+- Waschprogramm 123 auf Dunkles/Jeans (dark_jeans) präzisiert
 - Projektstatus (Testumgebung, kein Latest/Stable geplant) und npm-Hinweis in README präzisiert
 - domutils-Override (^4.1.0) für Dependabot-Sicherheitswarnungen ergänzt
 
