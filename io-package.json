@@ -1,9 +1,22 @@
 {
 	"common": {
 		"name": "miele-unbound",
-		"version": "1.11.0",
+		"version": "1.11.1",
 		"nogit": true,
 		"news": {
+			"1.11.1": {
+				"en": "Ignore non-appliance mDNS services (push listeners, time servers) during auto-discovery",
+				"de": "Ignoriere gerätefremde mDNS-Dienste (Push-Listener, Zeitserver) bei Autodiscovery",
+				"ru": "Игнорируйте службы mDNS, не относящиеся к устройствам (push-прослушиватели, серверы времени) во время автоматического обнаружения",
+				"pt": "Ignore serviços mDNS fora do equipamento (ouvintes, servidores de tempo) na autodescoberta",
+				"nl": "Negeer mDNS-services die niet op het apparaat zijn aangesloten (pushluisteraars, tijdservers) tijdens automatische detectie",
+				"fr": "Ignorez les services mDNS externes (écouteurs push, serveurs de temps) lors de la découverte automatique",
+				"it": "Ignora i servizi mDNS non appliance (push listener, time server) durante l'autodiscovery",
+				"es": "Ignore los servicios de mDNS que no sean del dispositivo (oyentes push, servidores horarios) durante la detección automática",
+				"pl": "Ignoruj usługi mDNS innych niż urządzenia (słuchacze push, serwery czasu) podczas automatycznego wykrywania",
+				"uk": "Під час автоматичного виявлення ігнорувати служби mDNS, що не є пристроями (push-слухачі, сервери часу)",
+				"zh-cn": "在自动发现期间忽略非设备 mDNS 服务（推送侦听器、时间服务器）"
+			},
 			"1.11.0": {
 				"en": "Query both Miele servers (EU/AS) during login, match LAN appliances, and explain 403/404\nRefine washer program 123 label to Dark garments / Denim (dark_jeans)\nClarify project status and npm installation notice in README files\nAdd domutils override (^4.1.0) to resolve Dependabot security alerts",
 				"de": "Beim Login beide Miele-Server (EU/AS) abfragen, LAN-Geräte zuordnen und 403/404 erklären\nWaschprogramm 123 auf Dark Garments/Denim (dark_jeans) umstellen\nProjektstatus und NPM-Installationshinweis in README-Dateien klären\nFügen Sie Domutils Override (^4.1.0) hinzu, um Dependabot zu lösen",
@@ -81,19 +94,6 @@
 				"pl": "Oszacuj zamrożony pozostały czas z zegara (State.RemainingEstimaded) za pomocą podpowiedzi do karty ≈",
 				"uk": "Оцініть заморожений час, що залишився від годинника (state.RemainingEstimated) з ≈ підказкою карти",
 				"zh-cn": "使用卡牌提示从时钟（State.reminingEstimated）估算冻结剩余时间"
-			},
-			"1.9.0": {
-				"en": "Add info.localControl derived from WiFi module type (EK057 vs. EK057S)\nClarify HTTP 404 control rejection as read-only EK057 module instead of MobileStart\nAdd dishwasher program 217 (\"Normal\") and sanitize serial numbers in TechType logs\nLog compact raw /State on change in debug mode and document US account login\nAdd dependency overrides for Dependabot security alerts",
-				"de": "Add info.LocalControl vom WLAN-Modultyp (EK057 vs. EK057S)\nKlären Sie HTTP 404-Ablehnung als schreibgeschütztes EK057-Modul statt MobileStart\nSpülprogramm 217 („Normal“) hinzufügen und TechType-Logs löschen\nCompact Raw /State on Change im Debug-Modus protokollieren\nHinzufügen von Dependabot-Sicherheitswarnungen",
-				"ru": "Добавьте Info.localControl, полученный из типа модуля WiFi (EK057 против EK057S)\nУточните отклонение управления HTTP 404 как модуль EK057, доступный только для чтения, а не MobileStart\nДобавьте программу для посудомоечной машины 217 («Обычная») и продезинфицируйте серийные номера в журналах TechType\nРегистрируйте compact raw /State при изменении режима отладки и документируйте вход в учетную запись США\nДобавьте переопределения зависимостей для предупреждений безопасности Dependabot",
-				"pt": "Adicione info.localControl do tipo de módulo WiFi (EK057 x EK057S)\nEsclareça a rejeição do controle HTTP 404 como módulo EK057 de leitura em vez de MobileStart\nAdicione o programa 217 (“Normal”) e limpe números de série nos logs TechType\nRegistre /State ao mudar no modo debug e documente o login na conta dos EUA\nAdicione substituições aos alertas de segurança do Dependabot",
-				"nl": "Voeg informatie toe.LocalControl, afgeleid van het WiFi-moduletype (EK057 versus EK057S)\nVerduidelijk de afwijzing van HTTP 404-besturingselementen als EK057-module die alleen kan worden gelezen in plaats van MobileStart\nVoeg vaatwasserprogramma 217 („Normaal”) toe en ontsmet de serienummers in TechType-logboeken\nLogboek compact RAW/status bij wijziging in foutopsporingsmodus en inloggen op een Amerikaans account\nVoeg afhankelijkheidsoverschrijvingen toe voor beveiligingswaarschuwingen van Dependabot",
-				"fr": "Ajouter info.LocalControl dérivé du type de module WiFi (EK057 contre EK057S)\nClarifier le rejet du contrôle HTTP 404 en tant que module EK057 en lecture seule au lieu de MobileStart\nAjoutez le programme 217 (« Normal ») et nettoyez les numéros de série dans TechType Logs\nLog Compact Raw/State on Change in Debug Mode and Document Us Account Login\nModifier les alertes de sécurité de Dependabot",
-				"it": "Aggiungi Info.localControl derivato dal modulo WiFi (EK057 vs. EK057S)\nChiarire il rifiuto HTTP 404 come modulo EK057 in sola lettura e non MobileStart\nAggiunga il programma 217 («Normale») e disinfetti i numeri di serie nei log TechType\nRegistra compact raw /State in modalità debug e accedi all'account USA\nAggiungere eccezioni agli avvisi di sicurezza Dependabot",
-				"es": "Añadir info.LocalControl derivado del tipo de módulo WiFi (EK057 contra EK057S)\nAclare el rechazo del control HTTP 404 como módulo EK057 de solo lectura en lugar de MobileStart\nAñada el programa 217 de lavavajillas («Normal») y desinfecte los números de serie de TechType\nLog compact raw /State al cambiar el modo de depuración y documentar el inicio de sesión en EE. UU.\nAñada dependencias a las alertas de seguridad del Dependabot",
-				"pl": "Dodaj Info.localControl pochodzący z typu modułu WiFi (EK057 vs EK057S)\nWyjaśnij odrzucenie kontrolki HTTP 404 jako moduł EK057 tylko do odczytu zamiast MobileStart\nDodaj program zmywarki 217 („Normalny”) i odkażaj numery seryjne w dziennikach TechType\nZaloguj kompaktowy surowy/stan po zmianie trybu debugowania i udokumentuj logowanie do konta w USA\nDodaj nadpisania zależności dla alertów bezpieczeństwa Dependabot",
-				"uk": "Додати Info.localControl, отриманий з типу модуля WiFi (EK057 проти EK057S)\nУточнити відхилення керування HTTP 404 як модуль EK057 лише для читання замість MobileStart\nДодайте програму посудомийної машини 217 («Звичайна») та дезінфікуйте серійні номери в журналах TechType\nЗареєструйте компактний raw /State при зміні в режимі налагодження та вхід до облікового запису США документа\nДодати перевизначення залежностей для сповіщень безпеки Dependabot",
-				"zh-cn": "添加源自 WiFi 模块类型的 Info.LocalControl（EK057 与 EK057S）\n将 HTTP 404 控制拒绝解释为只读 EK057 模块而不是 MobileStart\n添加洗碗机程序 217（“正常”）并清理 TechType 日志中的序列号\n记录调试模式更改时的压缩原始/状态，并记录美国账户登录信息\n为 Dependabot 安全警报添加依赖项覆盖"
 			}
 		},
 		"titleLang": {

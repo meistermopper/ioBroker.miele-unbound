@@ -136,6 +136,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+
+### 1.11.1 (2026-12-27)
 - Nicht-Geräte-Dienste (Push-Empfänger, Zeitdienst) bei mDNS Auto-Discovery ignorieren
 
 ### 1.11.0 (2026-12-27)
@@ -159,9 +161,6 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 
 ### 1.10.0 (2026-12-05)
 - info.unreach (indicator.maintenance.unreach) parallel zu info.connected ergänzt
-
-### 1.9.2 (2026-12-05)
-- TCP-Ports von Push-Empfänger und Zeitdienst an js-controller 8 melden (declareUsedResources)
 
 [Ältere Einträge](../../CHANGELOG_OLD.md)
 

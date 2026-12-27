@@ -134,7 +134,7 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 1.11.1 (2026-12-27)
 - Ignore non-appliance mDNS services (push listeners, time servers) during auto-discovery
 
 ### 1.11.0 (2026-12-27)
@@ -158,9 +158,6 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ### 1.10.0 (2026-12-05)
 - Add info.unreach (indicator.maintenance.unreach) parallel to info.connected
-
-### 1.9.2 (2026-12-05)
-- Report push listener and time server TCP ports to js-controller 8 (declareUsedResources)
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

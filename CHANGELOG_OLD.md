@@ -1,4 +1,7 @@
 # Older changes
+## 1.9.2 (2026-12-05)
+- Report push listener and time server TCP ports to js-controller 8 (declareUsedResources)
+
 ## 1.9.1 (2026-12-04)
 - Estimate frozen remaining time from clock (state.remainingEstimated) with ≈ card hint
 
