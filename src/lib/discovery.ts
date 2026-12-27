@@ -27,7 +27,7 @@ function parseTxt(
 }
 
 /**
- * Returns true only for real Miele appliance mDNS announcements on port 80,
+ * Returns true only for real Miele appliance mDNS announcements on port 80/443,
  * filtering out SuperVision push listeners (e.g. other ioBroker instances)
  * and local Miele time servers (type=TimeServer).
  */
@@ -36,7 +36,7 @@ export function isApplianceMdnsService(inst: {
 	port: number;
 	txt: Record<string, string | boolean>;
 }): boolean {
-	if (inst.port && inst.port !== 80) {
+	if (inst.port && inst.port !== 80 && inst.port !== 443) {
 		return false;
 	}
 	const txtType =
@@ -378,9 +378,38 @@ export function getSubnetTemplates(ips: string[]): string[] {
 	return [...networks.values()];
 }
 
+/**
+ * Collects one representative IP per local non-internal IPv4 /24 subnet
+ * (excluding link-local 169.254.x.x addresses).
+ */
+export function getLocalSubnetTemplates(
+	networkInterfaces: NodeJS.Dict<
+		os.NetworkInterfaceInfo[]
+	> = os.networkInterfaces(),
+): string[] {
+	const ips: string[] = [];
+	try {
+		for (const addrs of Object.values(networkInterfaces)) {
+			for (const a of addrs || []) {
+				if (
+					a.family === 'IPv4' &&
+					!a.internal &&
+					!a.address.startsWith('169.254.')
+				) {
+					ips.push(a.address);
+				}
+			}
+		}
+	} catch {
+		// Ignore interface enumeration error
+	}
+	return getSubnetTemplates(ips);
+}
+
 export const MieleDiscovery = {
 	discover: discoverMieleDevices,
 	isMieleDevice,
 	scanSubnet,
 	getSubnetTemplates,
+	getLocalSubnetTemplates,
 };

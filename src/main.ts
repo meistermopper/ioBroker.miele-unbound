@@ -317,39 +317,20 @@ export class MieleUnbound extends utils.Adapter {
 		this.scheduleNextPoll(1000);
 	}
 
-	private async checkSubnetFallback(): Promise<void> {
-		const unreachable = Array.from(this.devices.values()).filter(
-			(d) => !d.connected && d.ip,
-		);
-		if (unreachable.length === 0) {
-			this.scanPauseMs = 30 * 60 * 1000;
+	private async runSubnetScan(
+		templates: string[],
+		reason: string,
+	): Promise<void> {
+		if (templates.length === 0 || this.isUnloading) {
 			return;
 		}
-
-		const now = Date.now();
-		if (now - this.lastSubnetScan < this.scanPauseMs) {
-			return;
-		}
-		this.lastSubnetScan = now;
-
-		// Verify if candidates are indeed unreachable via quick probe
-		const unreachableIps = unreachable.map((d) => d.ip);
-		const responsive = await Promise.all(
-			unreachableIps.map((ip) => MieleDiscovery.isMieleDevice(ip, 1200)),
-		);
-		const missingIps = unreachableIps.filter((_, idx) => !responsive[idx]);
-
-		if (missingIps.length === 0) {
-			return;
-		}
-
-		const templates = MieleDiscovery.getSubnetTemplates(missingIps);
-		this.log.info(
-			`Subnet fallback: ${missingIps.length} device(s) not responding (${missingIps.join(', ')}) - scanning subnet(s) for changed IP...`,
-		);
+		this.log.info(reason);
 
 		let newCount = 0;
 		for (const template of templates) {
+			if (this.isUnloading) {
+				return;
+			}
 			try {
 				// Skip known appliance IPs to avoid extra connections to busy XKM modules
 				const found = await MieleDiscovery.scanSubnet(
@@ -385,6 +366,39 @@ export class MieleUnbound extends utils.Adapter {
 		}
 	}
 
+	private async checkSubnetFallback(): Promise<void> {
+		const unreachable = Array.from(this.devices.values()).filter(
+			(d) => !d.connected && d.ip,
+		);
+		if (unreachable.length === 0) {
+			this.scanPauseMs = 30 * 60 * 1000;
+			return;
+		}
+
+		const now = Date.now();
+		if (now - this.lastSubnetScan < this.scanPauseMs) {
+			return;
+		}
+		this.lastSubnetScan = now;
+
+		// Verify if candidates are indeed unreachable via quick probe
+		const unreachableIps = unreachable.map((d) => d.ip);
+		const responsive = await Promise.all(
+			unreachableIps.map((ip) => MieleDiscovery.isMieleDevice(ip, 1200)),
+		);
+		const missingIps = unreachableIps.filter((_, idx) => !responsive[idx]);
+
+		if (missingIps.length === 0) {
+			return;
+		}
+
+		const templates = MieleDiscovery.getSubnetTemplates(missingIps);
+		await this.runSubnetScan(
+			templates,
+			`Subnet fallback: ${missingIps.length} device(s) not responding (${missingIps.join(', ')}) - scanning subnet(s) for changed IP...`,
+		);
+	}
+
 	private triggerDiscovery(): void {
 		if (this.isDiscovering || this.isUnloading) {
 			return;
@@ -418,6 +432,23 @@ export class MieleUnbound extends utils.Adapter {
 				}
 				if (addedNew) {
 					this.scheduleNextPoll(200);
+					return;
+				}
+
+				// Fallback: when no devices are known and mDNS returned nothing
+				// (e.g. standby appliances, Windows multi-NIC, Docker bridge),
+				// run a throttled scan across local IPv4 /24 subnets.
+				if (this.devices.size === 0 && !this.isUnloading) {
+					const now = Date.now();
+					if (now - this.lastSubnetScan >= this.scanPauseMs) {
+						this.lastSubnetScan = now;
+						const templates =
+							MieleDiscovery.getLocalSubnetTemplates();
+						await this.runSubnetScan(
+							templates,
+							'mDNS auto-discovery found no Miele devices - scanning local subnet(s)...',
+						);
+					}
 				}
 			})
 			.catch((err) => {

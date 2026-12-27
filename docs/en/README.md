@@ -135,6 +135,7 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ## Changelog
 ### **WORK IN PROGRESS**
+- Fall back to local /24 subnet scan when mDNS auto-discovery finds no appliances
 
 ### 1.11.1 (2026-12-27)
 - Ignore non-appliance mDNS services (push listeners, time servers) during auto-discovery

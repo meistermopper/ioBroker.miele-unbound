@@ -136,6 +136,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- Lokalen /24-Subnetz-Scan als Fallback ausführen, wenn mDNS Auto-Discovery leer bleibt
 
 ### 1.11.1 (2026-12-27)
 - Nicht-Geräte-Dienste (Push-Empfänger, Zeitdienst) bei mDNS Auto-Discovery ignorieren

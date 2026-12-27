@@ -3155,14 +3155,24 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 		});
 	});
 
-	describe('mDNS Appliance Service Filter', () => {
-		const { isApplianceMdnsService } = require('../build/lib/discovery');
+	describe('mDNS Appliance Service Filter & Local Subnet Templates', () => {
+		const {
+			isApplianceMdnsService,
+			getLocalSubnetTemplates,
+		} = require('../build/lib/discovery');
 
-		it('should accept real Miele appliances on port 80 and reject push listeners and time servers', () => {
+		it('should accept real Miele appliances on port 80/443 and reject push listeners and time servers', () => {
 			expect(
 				isApplianceMdnsService({
 					techType: 'G7771',
 					port: 80,
+					txt: { group: 'abc123' },
+				}),
+			).to.be.true;
+			expect(
+				isApplianceMdnsService({
+					techType: 'G7771',
+					port: 443,
 					txt: { group: 'abc123' },
 				}),
 			).to.be.true;
@@ -3196,6 +3206,47 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 					txt: { type: 'TimeServer' },
 				}),
 			).to.be.false;
+		});
+
+		it('should collect unique non-internal IPv4 /24 subnets and skip loopback and link-local', () => {
+			const templates = getLocalSubnetTemplates({
+				lo: [{ family: 'IPv4', internal: true, address: '127.0.0.1' }],
+				eth0: [
+					{
+						family: 'IPv6',
+						internal: false,
+						address: 'fe80::1',
+					},
+					{
+						family: 'IPv4',
+						internal: false,
+						address: '192.168.178.120',
+					},
+					{
+						family: 'IPv4',
+						internal: false,
+						address: '192.168.178.50',
+					},
+				],
+				apipa: [
+					{
+						family: 'IPv4',
+						internal: false,
+						address: '169.254.10.20',
+					},
+				],
+				wsl: [
+					{
+						family: 'IPv4',
+						internal: false,
+						address: '192.168.208.1',
+					},
+				],
+			});
+			expect(templates).to.deep.equal([
+				'192.168.178.120',
+				'192.168.208.1',
+			]);
 		});
 	});
 });
