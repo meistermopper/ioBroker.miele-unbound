@@ -1,4 +1,7 @@
 # Older changes
+## 1.10.0 (2026-12-05)
+- Add info.unreach (indicator.maintenance.unreach) parallel to info.connected
+
 ## 1.9.2 (2026-12-05)
 - Report push listener and time server TCP ports to js-controller 8 (declareUsedResources)
 

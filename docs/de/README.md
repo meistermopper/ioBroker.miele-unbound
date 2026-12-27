@@ -136,6 +136,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+
+### 1.11.2 (2026-12-27)
 - Lokalen /24-Subnetz-Scan als Fallback ausführen, wenn mDNS Auto-Discovery leer bleibt
 
 ### 1.11.1 (2026-12-27)
@@ -159,9 +161,6 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 - Polling, State-Verarbeitung, API-Timeouts und Shutdown-Ablauf gehärtet
 - Admin-, Zeitdienst-, Befehls- und Gerätekontext-Handler aus main.ts ausgelagert
 - Doppelte Links auf CHANGELOG_OLD.md bei der Changelog-Rotation in manage-changelogs.js behoben
-
-### 1.10.0 (2026-12-05)
-- info.unreach (indicator.maintenance.unreach) parallel zu info.connected ergänzt
 
 [Ältere Einträge](../../CHANGELOG_OLD.md)
 

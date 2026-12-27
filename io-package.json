@@ -1,9 +1,22 @@
 {
 	"common": {
 		"name": "miele-unbound",
-		"version": "1.11.1",
+		"version": "1.11.2",
 		"nogit": true,
 		"news": {
+			"1.11.2": {
+				"en": "Fall back to local /24 subnet scan when mDNS auto-discovery finds no appliances",
+				"de": "Fallback zum lokalen /24-Subnetz-Scan, wenn mDNS keine Geräte findet",
+				"ru": "Возвращайтесь к локальному сканированию подсети /24, когда автоматическое обнаружение mDNS не обнаруживает устройств",
+				"pt": "Se a autodescoberta mDNS não encontrar dispositivos, use a varredura local /24",
+				"nl": "Schakel terug naar een lokale /24-subnetscan wanneer bij automatische detectie van mDNS geen apparaten worden gevonden",
+				"fr": "Revenez au scan local /24 si la détection automatique de mDNS ne détecte aucun appareil",
+				"it": "Tornare alla sottorete locale 24 ore su 24 se mDNS non trova dispositivi",
+				"es": "Vuelva al escaneo de subred local /24 cuando el mDNS automático no encuentre ningún equipo",
+				"pl": "Wróć do lokalnego skanowania podsieci /24, gdy automatyczne wykrywanie mDNS nie znajdzie żadnych urządzeń",
+				"uk": "Поверніться до локального сканування підмережі /24, коли автоматичне виявлення mDNS не знаходить пристроїв",
+				"zh-cn": "当 mDNS 自动发现未发现任何设备时，回退到本地 /24 子网扫描"
+			},
 			"1.11.1": {
 				"en": "Ignore non-appliance mDNS services (push listeners, time servers) during auto-discovery",
 				"de": "Ignoriere gerätefremde mDNS-Dienste (Push-Listener, Zeitserver) bei Autodiscovery",
@@ -81,19 +94,6 @@
 				"pl": "Zgłoś porty TCP słuchacza push i serwera czasu do js-controller 8 (DeclareUsedResources)",
 				"uk": "Повідомити про порти TCP прослуховувача та сервера часу на js-контролер 8 (declareusedResources)",
 				"zh-cn": "向 js-controller 8（DeclareUsedResources）报告推送监听器和时间服务器 TCP"
-			},
-			"1.9.1": {
-				"en": "Estimate frozen remaining time from clock (state.remainingEstimated) with ≈ card hint",
-				"de": "Schätzung der Restzeit ab Uhr (State.RemainingEstimated) mit ≈ Kartenhinweis",
-				"ru": "Оцените оставшееся время с момента замораживания часов (State.RemainingEstimated) с помощью ≈ подсказки по карте",
-				"pt": "Estime o tempo restante congelado do relógio (state.remaining) com ≈ card hint",
-				"nl": "Schat de resterende bevroren tijd op basis van de klok in (State.RemainingEstimated) met ≈ kaarthint",
-				"fr": "Estimez le temps qu'il reste bloqué à partir de l'horloge (State.RemainingEstimated) avec ≈ card hint",
-				"it": "Stima il tempo residuo congelato (state.RemainingEstimated) con ≈ suggerimento",
-				"es": "Estime el tiempo restante congelado del reloj (State.RemainingEstimated) con ≈ sugerencia de carta",
-				"pl": "Oszacuj zamrożony pozostały czas z zegara (State.RemainingEstimaded) za pomocą podpowiedzi do karty ≈",
-				"uk": "Оцініть заморожений час, що залишився від годинника (state.RemainingEstimated) з ≈ підказкою карти",
-				"zh-cn": "使用卡牌提示从时钟（State.reminingEstimated）估算冻结剩余时间"
 			}
 		},
 		"titleLang": {

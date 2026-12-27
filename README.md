@@ -134,7 +134,7 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 1.11.2 (2026-12-27)
 - Fall back to local /24 subnet scan when mDNS auto-discovery finds no appliances
 
 ### 1.11.1 (2026-12-27)
@@ -158,9 +158,6 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 - Harden polling, state processing, API timeouts, and shutdown lifecycle
 - Extract admin message, time server, command, and device context handlers from main module
 - Prevent duplicate older-changelog links during release rotation in manage-changelogs.js
-
-### 1.10.0 (2026-12-05)
-- Add info.unreach (indicator.maintenance.unreach) parallel to info.connected
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
