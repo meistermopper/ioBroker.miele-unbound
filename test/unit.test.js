@@ -3154,4 +3154,48 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			);
 		});
 	});
+
+	describe('mDNS Appliance Service Filter', () => {
+		const { isApplianceMdnsService } = require('../build/lib/discovery');
+
+		it('should accept real Miele appliances on port 80 and reject push listeners and time servers', () => {
+			expect(
+				isApplianceMdnsService({
+					techType: 'G7771',
+					port: 80,
+					txt: { group: 'abc123' },
+				}),
+			).to.be.true;
+			// SuperVision push listener from another ioBroker instance
+			expect(
+				isApplianceMdnsService({
+					techType: 'ioBroker 000000000001',
+					port: 18082,
+					txt: { group: 'abc123' },
+				}),
+			).to.be.false;
+			expect(
+				isApplianceMdnsService({
+					techType: 'ioBroker 000000000001',
+					port: 80,
+					txt: {},
+				}),
+			).to.be.false;
+			// Local Miele TimeServer
+			expect(
+				isApplianceMdnsService({
+					techType: 'MieleTimeServer',
+					port: 8780,
+					txt: { type: 'TimeServer' },
+				}),
+			).to.be.false;
+			expect(
+				isApplianceMdnsService({
+					techType: 'MieleTimeServer',
+					port: 80,
+					txt: { type: 'TimeServer' },
+				}),
+			).to.be.false;
+		});
+	});
 });

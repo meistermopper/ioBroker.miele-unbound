@@ -134,6 +134,9 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
+### **WORK IN PROGRESS**
+- Ignore non-appliance mDNS services (push listeners, time servers) during auto-discovery
+
 ### 1.11.0 (2026-12-27)
 - Query both Miele servers (EU/AS) during login, match LAN appliances, and explain 403/404
 - Refine washer program 123 label to Dark garments / Denim (dark_jeans)

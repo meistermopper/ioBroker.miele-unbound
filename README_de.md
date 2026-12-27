@@ -136,6 +136,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- Nicht-Geräte-Dienste (Push-Empfänger, Zeitdienst) bei mDNS Auto-Discovery ignorieren
 
 ### 1.11.0 (2026-12-27)
 - Login fragt EU+AS-Server ab, gleicht Haushalte mit LAN-Geräten ab und erklärt 403/404

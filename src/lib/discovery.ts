@@ -26,6 +26,32 @@ function parseTxt(
 	return txt;
 }
 
+/**
+ * Returns true only for real Miele appliance mDNS announcements on port 80,
+ * filtering out SuperVision push listeners (e.g. other ioBroker instances)
+ * and local Miele time servers (type=TimeServer).
+ */
+export function isApplianceMdnsService(inst: {
+	techType: string;
+	port: number;
+	txt: Record<string, string | boolean>;
+}): boolean {
+	if (inst.port && inst.port !== 80) {
+		return false;
+	}
+	const txtType =
+		typeof inst.txt.type === 'string'
+			? inst.txt.type.trim().toLowerCase()
+			: '';
+	if (txtType === 'timeserver') {
+		return false;
+	}
+	if (/^iobroker\b/i.test((inst.techType || '').trim())) {
+		return false;
+	}
+	return true;
+}
+
 export function discoverMieleDevices(
 	timeoutMs = 5000,
 	log?: (msg: string) => void,
@@ -237,6 +263,9 @@ export function discoverMieleDevices(
 
 			const found: DiscoveredDevice[] = [];
 			for (const inst of Object.values(instances)) {
+				if (!isApplianceMdnsService(inst)) {
+					continue;
+				}
 				const key = (inst.host || '').toLowerCase().replace(/\.$/, '');
 				const ip = key ? hostToIp[key] : undefined;
 				if (ip) {
