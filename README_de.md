@@ -136,6 +136,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+
+### 1.11.0 (2026-12-27)
 - Login fragt EU+AS-Server ab, gleicht Haushalte mit LAN-Geräten ab und erklärt 403/404
 - Waschprogramm 123 auf Dunkles/Jeans (dark_jeans) präzisiert
 - Projektstatus (Testumgebung, kein Latest/Stable geplant) und npm-Hinweis in README präzisiert
@@ -159,9 +161,6 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 
 ### 1.9.2 (2026-12-05)
 - TCP-Ports von Push-Empfänger und Zeitdienst an js-controller 8 melden (declareUsedResources)
-
-### 1.9.1 (2026-12-04)
-- Eingefrorene Restzeit nach der Uhr hochrechnen (state.remainingEstimated & ≈-Hinweis)
 
 [Ältere Einträge](CHANGELOG_OLD.md)
 

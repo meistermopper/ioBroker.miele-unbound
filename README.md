@@ -134,7 +134,7 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 1.11.0 (2026-12-27)
 - Query both Miele servers (EU/AS) during login, match LAN appliances, and explain 403/404
 - Refine washer program 123 label to Dark garments / Denim (dark_jeans)
 - Clarify project status and npm installation notice in README files
@@ -158,9 +158,6 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ### 1.9.2 (2026-12-05)
 - Report push listener and time server TCP ports to js-controller 8 (declareUsedResources)
-
-### 1.9.1 (2026-12-04)
-- Estimate frozen remaining time from clock (state.remainingEstimated) with ≈ card hint
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

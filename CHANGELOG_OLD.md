@@ -1,4 +1,7 @@
 # Older changes
+## 1.9.1 (2026-12-04)
+- Estimate frozen remaining time from clock (state.remainingEstimated) with ≈ card hint
+
 ## 1.9.0 (2026-12-04)
 - Add info.localControl derived from WiFi module type (EK057 vs. EK057S)
 - Clarify HTTP 404 control rejection as read-only EK057 module instead of MobileStart
