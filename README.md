@@ -134,6 +134,9 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
+### **WORK IN PROGRESS**
+- Update node-forge override (^1.5.0) to resolve Dependabot security alerts
+
 ### 1.11.2 (2026-12-27)
 - Fall back to local /24 subnet scan when mDNS auto-discovery finds no appliances
 

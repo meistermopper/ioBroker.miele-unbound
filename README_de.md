@@ -136,6 +136,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- node-forge-Override (^1.5.0) für Dependabot-Sicherheitswarnungen aktualisiert
 
 ### 1.11.2 (2026-12-27)
 - Lokalen /24-Subnetz-Scan als Fallback ausführen, wenn mDNS Auto-Discovery leer bleibt
