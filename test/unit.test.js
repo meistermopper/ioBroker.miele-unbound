@@ -3249,4 +3249,195 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			]);
 		});
 	});
+
+	describe('v0.8.0 Features (PL/IT OAuth, DOP1 Hood, KMDA Hob Extractor, Idle Polling, Drum Door Card, mDNS Name-First)', () => {
+		const {
+			fetchLoginEndpoints,
+			buildAuthorizeUrl,
+		} = require('../build/lib/cloud');
+		const {
+			nonApplianceMdnsReason,
+			isApplianceMdnsService,
+		} = require('../build/lib/discovery');
+		const {
+			isDeviceActive,
+			NO_PROGRAM_DEVICE_TYPES,
+		} = require('../build/lib/scheduler');
+		const {
+			supportsHoodDop1,
+			buildHoodFanPayload,
+			buildHoodLightPayload,
+			controlHoodDop1,
+			isHobWithHood,
+			augmentHobVentilationStep,
+		} = require('../build/lib/hood');
+
+		it('should resolve country-specific OAuth endpoints (PL/IT) and reject non-Miele hosts', async () => {
+			const plEndpoints = await fetchLoginEndpoints('pl', async () => ({
+				status: 200,
+				headers: {},
+				body: JSON.stringify([
+					{
+						ciam: {
+							endpoints: [
+								{
+									type: 'authorize',
+									uri: 'https://api.miele.com/pl/authorize',
+								},
+								{
+									type: 'token',
+									uri: 'https://api.miele.com/pl/token',
+								},
+							],
+						},
+					},
+				]),
+			}));
+			expect(plEndpoints).to.deep.equal({
+				authorize: 'https://api.miele.com/pl/authorize',
+				token: 'https://api.miele.com/pl/token',
+			});
+			const auth = buildAuthorizeUrl('pl', plEndpoints);
+			expect(auth.url).to.match(
+				/^https:\/\/api\.miele\.com\/pl\/authorize\?/,
+			);
+			expect(auth.challenge.tokenUrl).to.equal(
+				'https://api.miele.com/pl/token',
+			);
+
+			// Untrusted third-party host must be rejected
+			const evil = await fetchLoginEndpoints('pl', async () => ({
+				status: 200,
+				headers: {},
+				body: JSON.stringify([
+					{
+						ciam: {
+							endpoints: [
+								{
+									type: 'authorize',
+									uri: 'https://evil.example.com/authorize',
+								},
+								{
+									type: 'token',
+									uri: 'https://evil.example.com/token',
+								},
+							],
+						},
+					},
+				]),
+			}));
+			expect(evil).to.be.null;
+		});
+
+		it('should prioritize Miele appliance name over port and filter HomeAssistant push listeners', () => {
+			expect(
+				isApplianceMdnsService({
+					name: 'Miele WCR860',
+					port: 8080,
+					txt: {},
+				}),
+			).to.be.true;
+			expect(
+				nonApplianceMdnsReason({
+					name: 'HomeAssistant 1234',
+					port: 80,
+					txt: {},
+				}),
+			).to.include('push listener');
+			expect(
+				nonApplianceMdnsReason({
+					name: 'CustomService',
+					port: 80,
+					txt: { devicetype: '2147483647' },
+				}),
+			).to.include('push listener');
+		});
+
+		it('should keep hoods and cooling appliances on idle polling cadence', () => {
+			expect(NO_PROGRAM_DEVICE_TYPES.has(18)).to.be.true;
+			expect(NO_PROGRAM_DEVICE_TYPES.has(19)).to.be.true;
+			expect(isDeviceActive(5, null, Date.now(), 18)).to.be.false;
+			expect(isDeviceActive(5, null, Date.now(), 19)).to.be.false;
+			expect(isDeviceActive(5, null, Date.now(), 1)).to.be.true;
+		});
+
+		it('should hide signalDoor warning on device card while drum appliances are running', () => {
+			const objekte = new Map([
+				['0001.info.connected', { common: { name: 'Connected' } }],
+				['0001.state.status', { common: { name: 'Status' } }],
+				['0001.state.signalDoor', { common: { name: 'Door' } }],
+			]);
+			const washerCard = karte({
+				ns: 'miele-unbound.0',
+				id: '0001',
+				obj: { common: { name: 'W1' } },
+				objekte,
+				deviceType: 1,
+				steuerung: false,
+				sprache: 'de',
+			});
+			expect(
+				washerCard.customInfo.schema.items._state_signalDoor.hidden,
+			).to.include('[5, 6]');
+			const ovenCard = karte({
+				ns: 'miele-unbound.0',
+				id: '0001',
+				obj: { common: { name: 'Oven' } },
+				objekte,
+				deviceType: 12,
+				steuerung: false,
+				sprache: 'de',
+			});
+			expect(
+				ovenCard.customInfo.schema.items._state_signalDoor.hidden,
+			).to.not.include('[5, 6]');
+		});
+
+		it('should support DOP1 hood light/fan payloads, fallback, and KMDA7876/7634 ventilation step readout', async () => {
+			expect(supportsHoodDop1(18, 2)).to.be.true;
+			expect(supportsHoodDop1(18, 4)).to.be.false;
+			expect(supportsHoodDop1(12, 2)).to.be.false;
+			expect(buildHoodFanPayload(3)).to.equal(
+				'{"Request":"8E01020000FF0300"}',
+			);
+			expect(buildHoodLightPayload(true)).to.equal(
+				'{"Request":"14000200020104000000000000FFFF0000"}',
+			);
+			expect(() => buildHoodFanPayload(5)).to.throw(RangeError);
+
+			let lightState = 2;
+			const sent = [];
+			const res = await controlHoodDop1(
+				{
+					getState: async () => ({ Light: lightState }),
+					anfrage: async (method, resource, body) => {
+						sent.push({ method, resource, body });
+						if (method === 'POST') {
+							return { status: 404, body: Buffer.alloc(0) };
+						}
+						lightState = 1;
+						return { status: 204, body: Buffer.alloc(0) };
+					},
+				},
+				'0001',
+				{ light: true },
+				{ log: { debug: () => {} }, waitMs: async () => {} },
+			);
+			expect(res.ok).to.be.true;
+			expect(res.path).to.equal('State');
+			expect(sent.map((s) => s.method)).to.deep.equal(['POST', 'PUT']);
+
+			expect(isHobWithHood('KMDA 7876 FL')).to.be.true;
+			expect(isHobWithHood('KMDA7634')).to.be.true;
+			expect(isHobWithHood('KM 7575')).to.be.false;
+
+			const extBytes = Buffer.alloc(66, 0);
+			extBytes[62] = 3;
+			const augmented = augmentHobVentilationStep(
+				{ Status: 5, ExtendedState: extBytes.toString('hex') },
+				'KMDA 7876 FL',
+			);
+			expect(augmented.VentilationStep).to.equal(3);
+		});
+	});
 });

@@ -8,6 +8,7 @@ import {
 	determineHousehold,
 	exchangeCode,
 	fetchAllHouseholds,
+	fetchLoginEndpoints,
 	formatHouseholdLogLines,
 	formatLoginResultMessage,
 	type OAuthChallenge,
@@ -77,7 +78,8 @@ export async function handleAdminMessage(
 					(obj.message as { country?: string })?.country ||
 					ctx.cfg.country ||
 					'de';
-				const { url, challenge } = buildAuthorizeUrl(cc);
+				const endpoints = await fetchLoginEndpoints(cc);
+				const { url, challenge } = buildAuthorizeUrl(cc, endpoints);
 				ctx.setChallenge(challenge);
 				try {
 					fs.writeFileSync(

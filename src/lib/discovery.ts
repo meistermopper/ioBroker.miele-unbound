@@ -26,30 +26,59 @@ function parseTxt(
 	return txt;
 }
 
+const APPLIANCE_PORTS = new Set([80, 443]);
+const PUSH_LISTENER_NAME = /^(ioBroker|HomeAssistant)\b/i;
+const PLACEHOLDER_DEVICE_TYPE = '2147483647';
+
 /**
- * Returns true only for real Miele appliance mDNS announcements on port 80/443,
- * filtering out SuperVision push listeners (e.g. other ioBroker instances)
+ * Explains why a _mieleathome._tcp mDNS announcement is not a Miele appliance,
+ * or returns null when it is a real appliance (name takes precedence over port).
+ */
+export function nonApplianceMdnsReason(inst?: {
+	name?: string;
+	techType?: string;
+	port?: number;
+	txt?: Record<string, string | boolean>;
+}): string | null {
+	if (!inst) {
+		return 'empty announcement';
+	}
+	const txt = inst.txt || {};
+	const name = String(inst.name || inst.techType || '').trim();
+	if (
+		String(txt.type || '')
+			.trim()
+			.toLowerCase() === 'timeserver'
+	) {
+		return 'time server';
+	}
+	if (
+		PUSH_LISTENER_NAME.test(name) ||
+		String(txt.devicetype || '') === PLACEHOLDER_DEVICE_TYPE
+	) {
+		return 'push listener of a smart home system';
+	}
+	if (/^Miele\s/i.test(name)) {
+		return null;
+	}
+	if (inst.port && !APPLIANCE_PORTS.has(inst.port)) {
+		return `port ${inst.port} and no Miele appliance name`;
+	}
+	return null;
+}
+
+/**
+ * Returns true only for real Miele appliance mDNS announcements,
+ * filtering out SuperVision push listeners (ioBroker, HomeAssistant)
  * and local Miele time servers (type=TimeServer).
  */
 export function isApplianceMdnsService(inst: {
-	techType: string;
-	port: number;
-	txt: Record<string, string | boolean>;
+	name?: string;
+	techType?: string;
+	port?: number;
+	txt?: Record<string, string | boolean>;
 }): boolean {
-	if (inst.port && inst.port !== 80 && inst.port !== 443) {
-		return false;
-	}
-	const txtType =
-		typeof inst.txt.type === 'string'
-			? inst.txt.type.trim().toLowerCase()
-			: '';
-	if (txtType === 'timeserver') {
-		return false;
-	}
-	if (/^iobroker\b/i.test((inst.techType || '').trim())) {
-		return false;
-	}
-	return true;
+	return nonApplianceMdnsReason(inst) === null;
 }
 
 export function discoverMieleDevices(
@@ -262,8 +291,13 @@ export function discoverMieleDevices(
 			destroySockets();
 
 			const found: DiscoveredDevice[] = [];
-			for (const inst of Object.values(instances)) {
-				if (!isApplianceMdnsService(inst)) {
+			for (const [fullName, inst] of Object.entries(instances)) {
+				const name = fullName.replace(`.${SERVICE}`, '');
+				const skipReason = nonApplianceMdnsReason({ ...inst, name });
+				if (skipReason) {
+					log?.(
+						`mDNS: "${name.split(/\s/)[0]}" on port ${inst.port} skipped, not an appliance (${skipReason})`,
+					);
 					continue;
 				}
 				const key = (inst.host || '').toLowerCase().replace(/\.$/, '');

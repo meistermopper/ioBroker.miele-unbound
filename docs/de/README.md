@@ -136,6 +136,9 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- Länderspezifische Login-Adressen (PL/IT) und RemoteStatus.IsActivated-Fallback ergänzt
+- DOP1-Haubensteuerung (Licht/Lüfter) und KMDA7876/7634-Abzugsstufe (lesend) ergänzt
+- Hauben/Kühlgeräte im Idle-Takt, Türwarnung bei Lauf ausblenden, mDNS-Filter verfeinert
 - node-forge-Override (^1.5.0) für Dependabot-Sicherheitswarnungen aktualisiert
 
 ### 1.11.2 (2026-12-27)

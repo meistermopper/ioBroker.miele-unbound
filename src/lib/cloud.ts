@@ -37,6 +37,12 @@ export interface OAuthChallenge {
 	nonce: string;
 	cc: string;
 	clientId: string;
+	tokenUrl?: string;
+}
+
+export interface LoginEndpoints {
+	authorize: string;
+	token: string;
 }
 
 export interface GroupKeyResult {
@@ -56,7 +62,11 @@ function b64url(buf: Buffer): string {
 function httpsRequest(
 	method: string,
 	urlStr: string,
-	opts: { headers?: Record<string, string>; body?: string | null } = {},
+	opts: {
+		headers?: Record<string, string>;
+		body?: string | null;
+		timeout?: number;
+	} = {},
 ): Promise<{
 	status: number;
 	headers: Record<string, string | string[] | undefined>;
@@ -70,7 +80,7 @@ function httpsRequest(
 				hostname: u.hostname,
 				path: u.pathname + u.search,
 				headers: opts.headers || {},
-				timeout: 20000,
+				timeout: opts.timeout ?? 20000,
 			},
 			(res) => {
 				const chunks: Buffer[] = [];
@@ -95,7 +105,59 @@ function httpsRequest(
 	});
 }
 
-export function buildAuthorizeUrl(cc = 'de'): {
+const LOCALES_URL = 'https://rest-eu.domestic.miele-iot.com/V3/Locales?org=';
+const STANDARD_AUTH_HOST = 'prod.map.miele-iot.com';
+
+/**
+ * Fetches country-specific OAuth endpoints from Miele's public Locales API.
+ * Countries like Poland (pl) and Italy (it) use api.miele.com instead of
+ * prod.map.miele-iot.com. Falls back to null (standard host) on any error.
+ */
+export async function fetchLoginEndpoints(
+	cc: string,
+	fetcher: typeof httpsRequest = httpsRequest,
+): Promise<LoginEndpoints | null> {
+	try {
+		const res = await fetcher(
+			'GET',
+			LOCALES_URL + encodeURIComponent(String(cc).toUpperCase()),
+			{
+				headers: { Accept: 'application/json' },
+				timeout: 5000,
+			},
+		);
+		const parsed = JSON.parse(res.body);
+		const entry = Array.isArray(parsed) ? parsed[0] : parsed;
+		const endpoints = entry?.ciam?.endpoints as
+			| Array<{ type?: string; uri?: string }>
+			| undefined;
+		const authorize = endpoints?.find((e) => e.type === 'authorize')?.uri;
+		const token = endpoints?.find((e) => e.type === 'token')?.uri;
+		if (!authorize || !token) {
+			return null;
+		}
+		const isMieleHost = (rawUrl: string): boolean => {
+			const u = new URL(rawUrl);
+			return (
+				u.protocol === 'https:' &&
+				/\.miele(-iot)?\.com$/.test(u.hostname)
+			);
+		};
+		if (!isMieleHost(authorize) || !isMieleHost(token)) {
+			return null;
+		}
+		return new URL(authorize).hostname !== STANDARD_AUTH_HOST
+			? { authorize, token }
+			: null;
+	} catch {
+		return null;
+	}
+}
+
+export function buildAuthorizeUrl(
+	cc = 'de',
+	endpoints: LoginEndpoints | null = null,
+): {
 	url: string;
 	challenge: OAuthChallenge;
 } {
@@ -121,8 +183,15 @@ export function buildAuthorizeUrl(cc = 'de'): {
 	});
 
 	return {
-		url: `https://prod.map.miele-iot.com/${cleanCc}/authorize?${params.toString()}`,
-		challenge: { verifier, state, nonce, cc: cleanCc, clientId },
+		url: `${endpoints ? endpoints.authorize : `https://${STANDARD_AUTH_HOST}/${cleanCc}/authorize`}?${params.toString()}`,
+		challenge: {
+			verifier,
+			state,
+			nonce,
+			cc: cleanCc,
+			clientId,
+			tokenUrl: endpoints ? endpoints.token : undefined,
+		},
 	};
 }
 
@@ -170,7 +239,8 @@ export async function exchangeCode(
 
 	const res = await httpsRequest(
 		'POST',
-		`https://prod.map.miele-iot.com/${challenge.cc}/token`,
+		challenge.tokenUrl ||
+			`https://${STANDARD_AUTH_HOST}/${challenge.cc}/token`,
 		{
 			headers: {
 				'Content-Type': 'application/x-www-form-urlencoded',

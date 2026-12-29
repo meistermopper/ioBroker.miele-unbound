@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Per-device polling scheduler for Miele appliances.
  *
  * Miele XKM communication modules only handle a single concurrent connection.
@@ -16,6 +16,14 @@ export const MIN_POLL_DELAY_MS = 1000;
 export const ACTIVE_STATUSES = new Set([3, 4, 5, 6, 7, 9, 13, 14, 15]);
 
 /**
+ * Appliances without programmes (hoods, fridges, freezers, wine units).
+ * "Running" merely means switched on, so they stay on the idle polling cadence.
+ */
+export const NO_PROGRAM_DEVICE_TYPES = new Set([
+	18, 19, 20, 21, 32, 33, 34, 68,
+]);
+
+/**
  * How long a freshly switched-on appliance (Status 2 "On") stays in active polling (5 min).
  *
  * Right after power-on, /State reports Status 2 and ProgramID 0. The program selection
@@ -30,13 +38,22 @@ export const EIN_BETRIEBSTAKT_MS = 5 * 60_000;
  * @param status Status from /State
  * @param onSinceTs Timestamp (ms) when device entered Status 2
  * @param now Current timestamp in ms (defaults to Date.now())
+ * @param deviceType Optional Miele deviceType
  * @returns True if the device should be polled at the active interval
  */
 export function isDeviceActive(
 	status: number,
 	onSinceTs?: number | null,
 	now: number = Date.now(),
+	deviceType?: number | null,
 ): boolean {
+	if (
+		deviceType !== null &&
+		deviceType !== undefined &&
+		NO_PROGRAM_DEVICE_TYPES.has(Number(deviceType))
+	) {
+		return false;
+	}
 	if (ACTIVE_STATUSES.has(status)) {
 		return true;
 	}

@@ -34,6 +34,7 @@ import {
 import { MieleDiscovery } from './lib/discovery.js';
 import { type LifetimeCounterSnapshot, MieleEco } from './lib/eco.js';
 import { isUnknownPhase } from './lib/enums.js';
+import { augmentHobVentilationStep } from './lib/hood.js';
 import { CAN_DESC, DeviceProfiles } from './lib/profiles.js';
 import { MielePushListener } from './lib/push.js';
 import {
@@ -89,6 +90,7 @@ interface ManagedDevice extends SchedulableDevice {
 	lastRawStateDiag?: string;
 	lastStatus?: number;
 	remainingEstimate?: RemainingEstimateMemory | null;
+	noRemoteEnable?: boolean;
 	stateChain?: Promise<void>;
 }
 
@@ -1106,8 +1108,9 @@ export class MieleUnbound extends utils.Adapter {
 			return;
 		}
 		dev.lastStateTs = snapshotTs;
+		const effectiveState = augmentHobVentilationStep(state, dev.model);
 		const sId = dev.serial;
-		const rawDiag = formatStateDiagnostic(state);
+		const rawDiag = formatStateDiagnostic(effectiveState);
 		if (rawDiag && dev.lastRawStateDiag !== rawDiag) {
 			dev.lastRawStateDiag = rawDiag;
 			const safeModel = sanitizeModelName(dev.model) || 'appliance';
@@ -1139,7 +1142,12 @@ export class MieleUnbound extends utils.Adapter {
 		} else {
 			dev.onSinceTs = null;
 		}
-		dev.active = isDeviceActive(status, dev.onSinceTs);
+		dev.active = isDeviceActive(
+			status,
+			dev.onSinceTs,
+			Date.now(),
+			dev.deviceType,
+		);
 
 		set('state.status', status);
 		set(
@@ -1278,18 +1286,31 @@ export class MieleUnbound extends utils.Adapter {
 		set('state.signalInfo', !!state.SignalInfo);
 		set('state.signalFailure', !!state.SignalFailure);
 
-		// RemoteEnable
-		const remote = parseRemoteEnable(state.RemoteEnable, devType);
-		this.log.debug(
-			`[${shortSerial(sId)}] RemoteEnable ${JSON.stringify(state.RemoteEnable)} -> fullRemoteControl: ${remote.fullRemoteControl}, smartGrid: ${remote.smartGrid}, mobileStart: ${remote.mobileStart}`,
-		);
-		if (remote.fullRemoteControl !== undefined) {
-			set('state.fullRemoteControl', remote.fullRemoteControl);
+		// RemoteEnable (with RemoteStatus.IsActivated fallback for W2/T2 appliances)
+		const hasRemoteEnable = Array.isArray(effectiveState.RemoteEnable);
+		if (hasRemoteEnable || effectiveState.RemoteStatus !== undefined) {
+			dev.noRemoteEnable = !hasRemoteEnable;
 		}
-		if (remote.smartGrid !== undefined) {
-			set('state.smartGrid', remote.smartGrid);
+		if (hasRemoteEnable) {
+			const remote = parseRemoteEnable(
+				effectiveState.RemoteEnable,
+				devType,
+			);
+			this.log.debug(
+				`[${shortSerial(sId)}] RemoteEnable ${JSON.stringify(effectiveState.RemoteEnable)} -> fullRemoteControl: ${remote.fullRemoteControl}, smartGrid: ${remote.smartGrid}, mobileStart: ${remote.mobileStart}`,
+			);
+			if (remote.fullRemoteControl !== undefined) {
+				set('state.fullRemoteControl', remote.fullRemoteControl);
+			}
+			if (remote.smartGrid !== undefined) {
+				set('state.smartGrid', remote.smartGrid);
+			}
+			set('state.mobileStart', remote.mobileStart ?? false);
+		} else if (
+			typeof effectiveState.RemoteStatus?.IsActivated === 'boolean'
+		) {
+			set('state.mobileStart', effectiveState.RemoteStatus.IsActivated);
 		}
-		set('state.mobileStart', remote.mobileStart ?? false);
 
 		// Sensors: Temperatures
 		const tempZones = DeviceProfiles.getTemperatureZones(devType);
@@ -1354,8 +1375,39 @@ export class MieleUnbound extends utils.Adapter {
 			set('sensors.batteryLevel', state.BatteryLevel);
 		}
 
-		if (devType === 18 && state.VentilationStep !== undefined) {
-			set('sensors.ventilationStep', state.VentilationStep);
+		if (
+			(devType === 18 || devType === 27 || devType === 74) &&
+			effectiveState.VentilationStep !== undefined
+		) {
+			if (devType !== 18) {
+				updates.push(
+					this.setObjectNotExistsAsync(
+						`${sId}.sensors.ventilationStep`,
+						{
+							type: 'state',
+							common: {
+								name:
+									lang === 'de'
+										? 'Lüfterstufe'
+										: 'Ventilation Fan Level',
+								type: 'number',
+								role: 'level',
+								read: true,
+								write: false,
+								def: 0,
+							},
+							native: {},
+						},
+					).then(() =>
+						this.setStateAsync(`${sId}.sensors.ventilationStep`, {
+							val: effectiveState.VentilationStep ?? 0,
+							ack: true,
+						}),
+					),
+				);
+			} else {
+				set('sensors.ventilationStep', effectiveState.VentilationStep);
+			}
 		}
 
 		if (artKann('lightOn', devType) && state.Light !== undefined) {
@@ -1520,7 +1572,7 @@ export class MieleUnbound extends utils.Adapter {
 			statusVal !== null && statusVal !== undefined
 				? Number(statusVal)
 				: null;
-		const mobileStart = Boolean(rawMobileStart);
+		const mobileStart = !dev?.noRemoteEnable && Boolean(rawMobileStart);
 		const verbunden = Boolean(rawConnected);
 		const lichtVal =
 			rawStateLight !== null && rawStateLight !== undefined

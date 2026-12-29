@@ -859,14 +859,17 @@ export function karte({
 		}
 	}
 
+	const DRUM_DEVICE_TYPES = new Set([1, 2, 3, 4, 5, 6, 24]);
+
 	const zeilen: Record<string, unknown> = {};
 	const warnung = (
 		sub: string,
 		schluessel: keyof typeof TEXTE,
 		farbe: string,
+		excludeStatuses: number[] = [],
 	): void => {
 		if (hat(sub)) {
-			zeilen[`_${sub.replace(/\./g, '_')}`] = zeile(
+			const entry = zeile(
 				voll(sub),
 				{
 					label: '',
@@ -874,11 +877,28 @@ export function karte({
 					trueTextStyle: { color: farbe, fontWeight: 'bold' },
 				},
 				'_states.v?.val === true',
-			);
+			) as Record<string, unknown>;
+			if (excludeStatuses.length > 0 && hat('state.status')) {
+				entry.dependsOnStates = {
+					v: voll(sub),
+					s: voll('state.status'),
+				};
+				entry.hidden = `!(_states.v?.val === true && ![${excludeStatuses.join(', ')}].includes(_states.s?.val))`;
+			}
+			zeilen[`_${sub.replace(/\./g, '_')}`] = entry;
 		}
 	};
 	warnung('state.signalFailure', 'fault', FARBE_STOERUNG);
-	warnung('state.signalDoor', 'door', FARBE_HINWEIS);
+	warnung(
+		'state.signalDoor',
+		'door',
+		FARBE_HINWEIS,
+		deviceType !== null &&
+			deviceType !== undefined &&
+			DRUM_DEVICE_TYPES.has(deviceType)
+			? [5, 6]
+			: [],
+	);
 	warnung('state.signalInfo', 'notice', FARBE_HINWEIS);
 
 	if (

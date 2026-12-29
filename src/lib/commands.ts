@@ -4,6 +4,7 @@ import {
 	HOB_DEVICE_TYPES,
 	shortSerial,
 } from './definitions.js';
+import { controlHoodDop1, supportsHoodDop1 } from './hood.js';
 import { type PowerSwitchResult, schalten } from './power.js';
 import { type ProgramSelectResult, programmWaehlen } from './program.js';
 
@@ -421,6 +422,39 @@ export async function handleControlStateChange(
 
 	if (command === 'powerOn' || command === 'powerOff') {
 		await executePowerSwitch(host, id, serial, command, dev);
+		return;
+	}
+
+	if (
+		(command === 'lightOn' || command === 'lightOff') &&
+		supportsHoodDop1(devType ?? dev.deviceType, dev.protocolVersion)
+	) {
+		const res = await controlHoodDop1(
+			dev.api,
+			dev.route || '0',
+			{ light: command === 'lightOn' },
+			{
+				log: host.log,
+				waitMs: host.waitMs,
+				name: dev.name || shortSerial(serial),
+			},
+		);
+		if (res.ok) {
+			await host.setStateAsync(id, {
+				val: false,
+				ack: true,
+				c: res.text,
+			});
+			host.triggerImmediatePoll(dev);
+		} else {
+			await completeCommand(
+				host,
+				id,
+				command,
+				res.text,
+				res.status === null ? 0x42 : 0x44,
+			);
+		}
 		return;
 	}
 

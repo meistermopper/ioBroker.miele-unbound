@@ -135,6 +135,9 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ## Changelog
 ### **WORK IN PROGRESS**
+- Support country-specific OAuth endpoints (PL/IT) and RemoteStatus.IsActivated fallback
+- Support DOP1 hood lighting/fan control and KMDA7876/7634 hob extractor level readout
+- Keep hoods/fridges on idle polling, hide running drum door warning, refine mDNS filter
 - Update node-forge override (^1.5.0) to resolve Dependabot security alerts
 
 ### 1.11.2 (2026-12-27)

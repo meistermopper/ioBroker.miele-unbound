@@ -76,6 +76,7 @@ export interface MieleStateResponse {
 	SignalFailure?: boolean | number;
 	SignalDoor?: boolean | number;
 	RemoteEnable?: number[];
+	RemoteStatus?: { IsActivated?: boolean; [key: string]: unknown };
 	Light?: number;
 	SpinningSpeed?: number;
 	DryingStep?: number;
