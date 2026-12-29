@@ -136,6 +136,8 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+
+### 1.12.0 (2026-12-29)
 - Länderspezifische Login-Adressen (PL/IT) und RemoteStatus.IsActivated-Fallback ergänzt
 - DOP1-Haubensteuerung (Licht/Lüfter) und KMDA7876/7634-Abzugsstufe (lesend) ergänzt
 - Hauben/Kühlgeräte im Idle-Takt, Türwarnung bei Lauf ausblenden, mDNS-Filter verfeinert
@@ -158,13 +160,6 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 - nogit-Flag in io-package.json und Installationshinweis in README ergänzt
 - @iobroker/dev-server auf 0.9.2 aktualisiert und patch-ps-tree-Workaround entfernt
 - macos-latest CI-Runner temporär deaktiviert (linux/win32)
-
-### 1.10.1 (2026-12-06)
-- Phasen 525 (Hygienetrocknen), 11052 (Pausiert) und 11053 (Abgebrochen) in 11 Sprachen ergänzt
-- Unbekannte Phasen einmalig melden und volle Seriennummern aus info-/warn-/error-Logs kürzen
-- Polling, State-Verarbeitung, API-Timeouts und Shutdown-Ablauf gehärtet
-- Admin-, Zeitdienst-, Befehls- und Gerätekontext-Handler aus main.ts ausgelagert
-- Doppelte Links auf CHANGELOG_OLD.md bei der Changelog-Rotation in manage-changelogs.js behoben
 
 [Ältere Einträge](../../CHANGELOG_OLD.md)
 

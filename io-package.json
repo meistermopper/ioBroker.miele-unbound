@@ -1,9 +1,22 @@
 {
 	"common": {
 		"name": "miele-unbound",
-		"version": "1.11.2",
+		"version": "1.12.0",
 		"nogit": true,
 		"news": {
+			"1.12.0": {
+				"en": "Support country-specific OAuth endpoints (PL/IT) and RemoteStatus.IsActivated fallback\nSupport DOP1 hood lighting/fan control and KMDA7876/7634 hob extractor level readout\nKeep hoods/fridges on idle polling, hide running drum door warning, refine mDNS filter\nUpdate node-forge override (^1.5.0) to resolve Dependabot security alerts",
+				"de": "Unterstützt landesspezifische OAuth-Endpoints (PL/IT) und RemoteStatus.IsActivated Fallback\nUnterstützt DOP1-Dunstabzugshauben-/Lüftersteuerung und KMDA7876/7634\nUmfrage im Leerlauf lassen, Trommelwarnung ausblenden, mDNS-Filter verfeinern\nUpdate Node-Forge Override (^1.5.0), um Dependabot zu lösen",
+				"ru": "Поддержка конечных точек OAuth (PL/IT) для конкретных стран и резервного варианта RemoteStatus.isActivated\nПоддержка управления освещением/вентилятором вытяжки DOP1 и индикации уровня вытяжки KMDA7876/7634\nДержите вытяжки и холодильники на холостом ходу, скрывайте работающую барабанную дверцу, улучшайте фильтр mDNS\nОбновите переопределение nodeforge (^1.5.0) для устранения предупреждений безопасности Dependabot",
+				"pt": "Suporta endpoints OAuth (PL/IT) e fallback remoteStatus.isActivated\nSuporta controle de exaustão/ventilador DOP1 e leitura do nível do exaustor KMDA7876/7634\nMantenha os exaustões/geladeiras em marcha lenta, oculte o aviso e refine o filtro mDNS\nAtualize node-forge override (^1.5.0) para resolver alertas de Dependabot",
+				"nl": "Ondersteun landspecifieke OAuth-eindpunten (PL/IT) en RemoteStatus.IsActivated fallback\nOndersteuning voor DOP1-kapverlichting/ventilatorregeling en KMDA7876/7634 aflezing van het afzuigniveau van de kookplaat\nHoud de peilingen van afzuigkappen en koelkasten stationair, verberg de waarschuwing voor een draaiende trommeldeur, verfijn het mDNS-filter\nUpdate node-forge override (^1.5.0) om de beveiligingswaarschuwingen van Dependabot op te lossen",
+				"fr": "Supporte les points de terminaison OAuth (PL/IT) spécifiques à chaque pays et le repli RemoteStatus.IsActivated\nSupporte l'éclairage et le ventilateur de la hotte DOP1 et la lecture du niveau de la hotte KMDA7876/7634\nInactiver les hottes et les réfrigérateurs, masquer la porte du tambour, affiner le filtre mDNS\nMettez à jour node-forge override (^1.5.0) pour corriger les alertes Dependabot",
+				"it": "Supporta endpoint OAuth (PL/IT) e RemoteStatus.isActivated fallback\nSupporta il controllo della cappa DOP1 e la lettura del livello del piano cottura KMDA7876/7634\nTenere le cappe e i frigoriferi inattivi, nascondere l'avviso, affinare il filtro mDNS\nAggiorna node-forge override (^1.5.0) per risolvere gli avvisi Dependabot",
+				"es": "Soporta puntos finales de OAuth (PL/IT) y RemoteStatus.IsActivated fallback\nSoporta control de alumbrado y ventilador de capó DOP1 y lectura de nivel de extractor KMDA7876/7634\nMantenga las campanas y frigoríficos al ralentí, oculte la puerta del tambor, refine el filtro mDNS\nActualice node-forge override (^1.5.0) para resolver las alertas del Dependabot",
+				"pl": "Obsługa specyficznych dla kraju punktów końcowych OAuth (PL/IT) i RemoteStatus.isActivated rezerwy\nObsługa oświetlenia okapu DOP1 i sterowania wentylatorem i odczytu poziomu wyciągu płyty KMDA7876/7634\nTrzymaj kaptury/lodówki na bezczynnym odpywaniu, ukryj ostrzeżenie o uruchomionych drzwiach bębna, udoskonalaj filtr MDN\nZaktualizuj nadpisanie node-forge (^1.5.0), aby rozwiązać alerty bezpieczeństwa Dependabot",
+				"uk": "Підтримка кінцевих точок OAuth для конкретних країн (PL/IT) та резервного резервного варіанту RemoteTestus.isActivated\nПідтримка освітлення витяжки/управління вентилятором DOP1/зчитування рівня витяжки KMDA7876/7634\nТримайте витяжки/холодильники на холостому режимі опитування, приховуйте попередження про запущені двері барабана, вдосконалюйте фільтр mDNS\nОновіть перевизначення node-forge (^1.5.0), щоб усунути сповіщення про безпеку Dependabot",
+				"zh-cn": "支持特定国家/地区的 OAuth 终端节点 (PL/IT) 和 RemoteStatus.isActivated 备用模式\n支持 DOP1 抽油烟机照明/风扇控制和 KMDA7876/7634 炉灶抽油烟机电平读数\n让抽油烟机/冰箱处于闲置状态，隐藏正在运行的鼓门警告，完善 mDNS 过滤器\n更新 node-forge 覆盖 (^1.5.0) 以解决 Dependabot 安全警报"
+			},
 			"1.11.2": {
 				"en": "Fall back to local /24 subnet scan when mDNS auto-discovery finds no appliances",
 				"de": "Fallback zum lokalen /24-Subnetz-Scan, wenn mDNS keine Geräte findet",
@@ -81,19 +94,6 @@
 				"pl": "Dodaj info.unreach (indicator.mantenance.unreach) równolegle do info.connected",
 				"uk": "Додайте info.unreach (індикатора.утримання.недосяжність) паралельно до info.connected",
 				"zh-cn": "添加与 info.connected 并行的 info.unreach（指标.maintenance.unreach）"
-			},
-			"1.9.2": {
-				"en": "Report push listener and time server TCP ports to js-controller 8 (declareUsedResources)",
-				"de": "TCP-Ports für Push Listener und Timeserver an JS-Controller 8 melden (DeclareUsedResources)",
-				"ru": "Сообщите о TCP-портах push-прослушивателя и сервера времени на js-контроллер 8 (DeclareUsedResources)",
-				"pt": "Relate as portas TCP do push listener e do time server ao js-controller 8",
-				"nl": "Rapporteer de TCP-poorten van de pushlistener en de tijdserver naar js-controller 8 (DeclareUsedResources)",
-				"fr": "Signalez les ports TCP du Push Listener et du Time Server à JS-Controller 8 (DeclarUsedResources)",
-				"it": "Segnala le porte TCP push listener e time server a js-controller 8 (DeclareUsedResources)",
-				"es": "Informe los puertos TCP push listener y time server a js-controller 8 (DeclareUsedResources)",
-				"pl": "Zgłoś porty TCP słuchacza push i serwera czasu do js-controller 8 (DeclareUsedResources)",
-				"uk": "Повідомити про порти TCP прослуховувача та сервера часу на js-контролер 8 (declareusedResources)",
-				"zh-cn": "向 js-controller 8（DeclareUsedResources）报告推送监听器和时间服务器 TCP"
 			}
 		},
 		"titleLang": {
