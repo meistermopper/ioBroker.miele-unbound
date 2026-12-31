@@ -134,6 +134,8 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
+### **WORK IN PROGRESS**
+
 ### 1.12.0 (2026-12-29)
 - Support country-specific OAuth endpoints (PL/IT) and RemoteStatus.IsActivated fallback
 - Support DOP1 hood lighting/fan control and KMDA7876/7634 hob extractor level readout
@@ -164,6 +166,6 @@ Older changelog entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
 MIT License
 
-Copyright (c) 2026 meistermopper <meister.mopper@gmail.com>
+Copyright (c) 2026-2027 meistermopper <meister.mopper@gmail.com>
 
 See [LICENSE](LICENSE) for more details.

@@ -164,6 +164,6 @@ Older changelog entries can be found in [CHANGELOG_OLD.md](../../CHANGELOG_OLD.m
 
 MIT License
 
-Copyright (c) 2026 meistermopper <meister.mopper@gmail.com>
+Copyright (c) 2026-2027 meistermopper <meister.mopper@gmail.com>
 
 See [LICENSE](../../LICENSE) for more details.

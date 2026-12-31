@@ -167,6 +167,6 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 
 MIT License
 
-Copyright (c) 2026 meistermopper <meister.mopper@gmail.com>
+Copyright (c) 2026-2027 meistermopper <meister.mopper@gmail.com>
 
 Weitere Details siehe [LICENSE](../../LICENSE).
