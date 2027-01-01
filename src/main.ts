@@ -34,6 +34,7 @@ import {
 import { MieleDiscovery } from './lib/discovery.js';
 import { type LifetimeCounterSnapshot, MieleEco } from './lib/eco.js';
 import { isUnknownPhase } from './lib/enums.js';
+import { getHobStateObjects, getHobStateValues } from './lib/hob.js';
 import { augmentHobVentilationStep } from './lib/hood.js';
 import { CAN_DESC, DeviceProfiles } from './lib/profiles.js';
 import { MielePushListener } from './lib/push.js';
@@ -915,6 +916,19 @@ export class MieleUnbound extends utils.Adapter {
 			// Ignore if object does not exist
 		}
 
+		// Read-only cooking zone states for known induction hobs (KMDA7876, KM7678)
+		for (const { sub, common } of getHobStateObjects(
+			dev.model,
+			dev.deviceType,
+			lang,
+		)) {
+			await this.extendObjectAsync(`${serial}.state.${sub}`, {
+				type: 'state',
+				common,
+				native: {},
+			});
+		}
+
 		// Create Control States if allowed
 		if (cfg.allowControl) {
 			const controlDefs = [
@@ -1408,6 +1422,26 @@ export class MieleUnbound extends utils.Adapter {
 			} else {
 				set('sensors.ventilationStep', effectiveState.VentilationStep);
 			}
+		}
+
+		// Read-only cooking zone states for KMDA7876 / KM7678
+		for (const { sub, val } of getHobStateValues(
+			effectiveState,
+			dev.model,
+			dev.deviceType,
+		)) {
+			const stateId = `${sId}.state.${sub}`;
+			updates.push(
+				(async () => {
+					if (val === null) {
+						const cur = await this.getStateAsync(stateId);
+						if (!cur || cur.val === null || cur.val === undefined) {
+							return;
+						}
+					}
+					await this.setStateAsync(stateId, { val, ack: true });
+				})(),
+			);
 		}
 
 		if (artKann('lightOn', devType) && state.Light !== undefined) {

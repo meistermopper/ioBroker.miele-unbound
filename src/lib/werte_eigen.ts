@@ -109,6 +109,8 @@ export const ERGAENZUNG: Record<
 			smoothing: 'Разглаживание',
 		},
 		phase: {
+			fan_off: 'Вентилятор выключен',
+			fan_running: 'Вентилятор работает',
 			paused: 'Приостановлено',
 			cancelled: 'Отменено',
 			hygiene_drying: 'Гигиеническая сушка',
@@ -229,6 +231,8 @@ export const ERGAENZUNG: Record<
 			smoothing: 'Розгладжування',
 		},
 		phase: {
+			fan_off: 'Вентилятор вимкнено',
+			fan_running: 'Вентилятор працює',
 			paused: 'Призупинено',
 			cancelled: 'Скасовано',
 			hygiene_drying: 'Гігієнічне сушіння',
@@ -349,6 +353,8 @@ export const ERGAENZUNG: Record<
 			smoothing: 'Wygładzanie',
 		},
 		phase: {
+			fan_off: 'Wentylator wyłączony',
+			fan_running: 'Wentylator pracuje',
 			paused: 'Wstrzymano',
 			cancelled: 'Anulowano',
 			hygiene_drying: 'Suszenie higieniczne',
@@ -469,6 +475,8 @@ export const ERGAENZUNG: Record<
 			smoothing: 'Gladstrijken',
 		},
 		phase: {
+			fan_off: 'Ventilator uit',
+			fan_running: 'Ventilator draait',
 			paused: 'Gepauzeerd',
 			cancelled: 'Geannuleerd',
 			hygiene_drying: 'Hygiënisch drogen',
@@ -551,6 +559,8 @@ export const ERGAENZUNG: Record<
 	pt: {
 		status: { default: 'Padrão', locked: 'Bloqueado' },
 		phase: {
+			fan_off: 'Ventilador desligado',
+			fan_running: 'Ventilador em funcionamento',
 			paused: 'Em pausa',
 			cancelled: 'Anulado',
 			hygiene_drying: 'Secagem higiénica',
@@ -562,6 +572,8 @@ export const ERGAENZUNG: Record<
 	fr: {
 		status: { default: 'Mode standard', locked: 'Verrouillé' },
 		phase: {
+			fan_off: 'Ventilateur arrêté',
+			fan_running: 'Ventilateur en marche',
 			paused: 'En pause',
 			cancelled: 'Annulé',
 			hygiene_drying: 'Séchage hygiène',
@@ -573,6 +585,8 @@ export const ERGAENZUNG: Record<
 	it: {
 		status: { default: 'Modalità standard', locked: 'Bloccato' },
 		phase: {
+			fan_off: 'Ventola spenta',
+			fan_running: 'Ventola in funzione',
 			paused: 'In pausa',
 			cancelled: 'Annullato',
 			hygiene_drying: 'Asciugatura igienizzante',
@@ -584,6 +598,8 @@ export const ERGAENZUNG: Record<
 	es: {
 		status: { default: 'Modo estándar', locked: 'Bloqueado' },
 		phase: {
+			fan_off: 'Ventilador apagado',
+			fan_running: 'Ventilador en marcha',
 			paused: 'En pausa',
 			cancelled: 'Cancelado',
 			hygiene_drying: 'Secado higiénico',
@@ -595,6 +611,8 @@ export const ERGAENZUNG: Record<
 	'zh-cn': {
 		status: { default: '标准模式', locked: '已锁定' },
 		phase: {
+			fan_off: '风机关闭',
+			fan_running: '风机运行中',
 			paused: '已暂停',
 			cancelled: '已取消',
 			hygiene_drying: '卫生烘干',

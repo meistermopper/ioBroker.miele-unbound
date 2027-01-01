@@ -3440,4 +3440,116 @@ describe('ioBroker.miele-unbound Unit Tests', () => {
 			expect(augmented.VentilationStep).to.equal(3);
 		});
 	});
+
+	describe('v0.9.0 Features (Hood Phases 4608/4609 & KMDA7876/KM7678 Hob Zones)', () => {
+		const {
+			getHobModel,
+			readHobPlates,
+			getHobStateValues,
+			getHobStateObjects,
+		} = require('../build/lib/hob');
+
+		it('should resolve hood phases 4608 (fan_off) and 4609 (fan_running) across languages', () => {
+			expect(getProgramPhaseText(18, 4608, 'de')).to.equal('Lüfter aus');
+			expect(getProgramPhaseText(18, 4608, 'en')).to.equal('Fan off');
+			expect(getProgramPhaseText(18, 4609, 'de')).to.equal(
+				'Lüfter läuft',
+			);
+			expect(getProgramPhaseText(18, 4609, 'en')).to.equal('Fan running');
+			expect(datenpunktText('phase', 'fr', 18, 4608)).to.equal(
+				'Ventilateur arrêté',
+			);
+			expect(datenpunktText('phase', 'pl', 18, 4609)).to.equal(
+				'Wentylator pracuje',
+			);
+			expect(datenpunktText('phase', 'nl', 18, 4609)).to.equal(
+				'Ventilator draait',
+			);
+			expect(isUnknownPhase(18, 4608)).to.be.false;
+			expect(isUnknownPhase(18, 4609)).to.be.false;
+		});
+
+		it('should decode KMDA7876 zone steps, booster, and timer from ExtendedState (read-only)', () => {
+			expect(getHobModel('KMDA 7876 FL', 27)).to.not.be.null;
+			expect(getHobModel('KMDA 7876 FL', 18)).to.be.null;
+			expect(getHobModel('KM 7575', 27)).to.be.null;
+
+			const buf = Buffer.alloc(66, 0);
+			buf[0] = 0x05; // running
+			buf[7] = 4 << 1; // 4 cooking zones
+			buf[8] = 5; // zone 1 step 5
+			buf[8 + 3] = 9; // zone 2 step 9 + booster
+			buf[9 + 3] = 0x40;
+			buf[28 + 4] = 12; // zone 2 timer 12 min
+
+			const reading = readHobPlates(
+				{ ExtendedState: buf.toString('hex') },
+				'KMDA 7876 FL',
+				27,
+			);
+			expect(reading).to.not.be.null;
+			expect(reading.active).to.equal(2);
+			expect(reading.plates[0]).to.deep.equal({
+				step: 5,
+				booster: false,
+				minutes: 0,
+			});
+			expect(reading.plates[1]).to.deep.equal({
+				step: 9,
+				booster: true,
+				minutes: 12,
+			});
+			expect(reading.plates[2].step).to.equal(0);
+
+			const objs = getHobStateObjects('KMDA 7876 FL', 27, 'de');
+			expect(objs.map((o) => o.sub)).to.include.members([
+				'platesActive',
+				'plate1Step',
+				'plate1Booster',
+				'plate1RemainingMinutes',
+				'plate4Step',
+			]);
+			expect(objs.every((o) => o.common.write === false)).to.be.true;
+
+			const vals = getHobStateValues(
+				{ ExtendedState: buf.toString('hex') },
+				'KMDA 7876 FL',
+				27,
+			);
+			expect(vals.find((v) => v.sub === 'platesActive').val).to.equal(2);
+			expect(vals.find((v) => v.sub === 'plate2Booster').val).to.equal(
+				true,
+			);
+		});
+
+		it('should cross-check KM7678 PlateStep with ExtendedState and return null on mismatch', () => {
+			const buf = Buffer.alloc(62, 0);
+			buf[0] = 0x05;
+			buf[8] = 4;
+			buf[8 + 3] = 7;
+
+			const ok = readHobPlates(
+				{
+					ExtendedState: buf.toString('hex'),
+					PlateStep: [4, 7, 0, 0, 0, 0],
+				},
+				'KM 7678 FL',
+				27,
+			);
+			expect(ok.active).to.equal(2);
+			expect(ok.plates[0].step).to.equal(4);
+			expect(ok.plates[1].step).to.equal(7);
+
+			const mismatch = readHobPlates(
+				{
+					ExtendedState: buf.toString('hex'),
+					PlateStep: [9, 7, 0, 0, 0, 0],
+				},
+				'KM 7678 FL',
+				27,
+			);
+			expect(mismatch.active).to.be.null;
+			expect(mismatch.plates[0].step).to.be.null;
+		});
+	});
 });

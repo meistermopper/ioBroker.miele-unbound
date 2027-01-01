@@ -789,6 +789,11 @@ export const TABLES: Record<string, Record<string, string>> = {
 		3: 'keep_warm',
 		4: 'slow_roasting',
 	},
+	HoodProgramId: {},
+	ProgramPhaseHood: {
+		4608: 'fan_off',
+		4609: 'fan_running',
+	},
 	HobPlateStep: {
 		0: 'off',
 		1: '1',
@@ -1351,6 +1356,7 @@ export const BY_TYPE: Record<number, { program: string; phase: string }> = {
 	67: { program: 'OvenProgramId', phase: 'ProgramPhaseOven' }, // Dialoggarer
 	73: { program: 'OvenProgramId', phase: 'ProgramPhaseSteamOven' }, // Dampfgarer (MK2)
 	17: { program: 'CoffeeSystemProgramId', phase: 'ProgramPhaseCoffeeSystem' }, // Kaffeevollautomat
+	18: { program: 'HoodProgramId', phase: 'ProgramPhaseHood' }, // Dunstabzug
 	23: {
 		program: 'RobotVacuumCleanerProgramId',
 		phase: 'ProgramPhaseRobotVacuumCleaner',

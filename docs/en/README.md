@@ -134,6 +134,10 @@ This is an **unofficial, community-developed** project and is **not affiliated w
 The adapter utilizes local communication protocols reverse-engineered by the open-source community. Usage is at your own risk. The software is distributed under the MIT license without warranty of any kind.
 
 ## Changelog
+### **WORK IN PROGRESS**
+- Add hood phases 4608 (fan_off) and 4609 (fan_running) in all 11 languages
+- Read per-zone step, booster, and timer for KMDA7876 and KM7678 induction hobs
+
 ### 1.12.0 (2026-12-29)
 - Support country-specific OAuth endpoints (PL/IT) and RemoteStatus.IsActivated fallback
 - Support DOP1 hood lighting/fan control and KMDA7876/7634 hob extractor level readout

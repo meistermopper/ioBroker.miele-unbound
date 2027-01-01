@@ -855,6 +855,11 @@ export const PHASES: Record<
 		4405: { en: 'Rinse', de: 'Spülen' },
 		65535: { en: 'Not running', de: 'Nicht aktiv' },
 	},
+	// Hood (18)
+	18: {
+		4608: { en: 'Fan off', de: 'Lüfter aus' },
+		4609: { en: 'Fan running', de: 'Lüfter läuft' },
+	},
 	// Robotic Vacuum Cleaner (23)
 	23: {
 		0: { en: 'Not running', de: 'Nicht aktiv' },
