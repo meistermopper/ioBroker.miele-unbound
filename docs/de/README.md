@@ -136,6 +136,7 @@ Der Adapter nutzt ein durch Reverse Engineering offengelegtes lokales Protokoll.
 ## Changelog
 
 ### **WORK IN PROGRESS**
+- Dependency-Overrides (glob, ws, js-yaml) für Dependabot-Sicherheitswarnungen aktualisiert
 - Dunstabzug-Phasen 4608 (Lüfter aus) und 4609 (Lüfter läuft) in 11 Sprachen ergänzt
 - Kochzonen-Stufe, Booster und Timer für KMDA7876 und KM7678 (nur lesend) ergänzt
 

@@ -135,6 +135,7 @@ The adapter utilizes local communication protocols reverse-engineered by the ope
 
 ## Changelog
 ### **WORK IN PROGRESS**
+- Update dependency overrides (glob, ws, js-yaml) to resolve Dependabot security alerts
 - Add hood phases 4608 (fan_off) and 4609 (fan_running) in all 11 languages
 - Read per-zone step, booster, and timer for KMDA7876 and KM7678 induction hobs
 
